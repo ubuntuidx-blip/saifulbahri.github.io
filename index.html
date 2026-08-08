@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saiful Bahri — Full-Stack Engineer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root{
+    --bg: #0A0D16;
+    --surface: #12172A;
+    --surface-2: #1A2038;
+    --accent: #E8B54D;
+    --accent-2: #55D6BE;
+    --text: #EDEEF2;
+    --text-dim: #8A93A8;
+    --line: rgba(237,238,242,0.08);
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'Inter', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  *{ box-sizing: border-box; margin:0; padding:0; }
+
+  html{ scroll-behavior: smooth; }
+
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  a{ color: inherit; text-decoration: none; }
+
+  ::selection{ background: var(--accent); color: var(--bg); }
+
+  a:focus-visible, button:focus-visible{
+    outline: 2px solid var(--accent-2);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  .wrap{
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 32px;
+  }
+
+  .eyebrow{
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::before{
+    content: '';
+    width: 22px; height: 1px;
+    background: var(--accent-2);
+    display: inline-block;
+  }
+
+  /* ---------- NAV ---------- */
+  nav{
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 32px;
+    background: transparent;
+    border-bottom: 1px solid transparent;
+    backdrop-filter: blur(0px);
+    transition: background .3s ease, border-color .3s ease, backdrop-filter .3s ease, padding .3s ease;
+  }
+  nav.scrolled{
+    background: rgba(10,13,22,0.72);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+    padding: 14px 32px;
+  }
+  .nav-mark{
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+  }
+  .nav-links{
+    display: flex;
+    gap: 28px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.03em;
+  }
+  .nav-links a{ opacity: 0.8; transition: opacity .2s; }
+  .nav-links a:hover{ opacity: 1; }
+  @media (max-width: 640px){
+    .nav-links{ gap: 16px; }
+    .nav-links span.sep{ display:none; }
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position: relative;
+    height: 100svh;
+    min-height: 640px;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+  }
+  #hero-canvas{
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .hero-fade{
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 30%, transparent 0%, var(--bg) 78%);
+    z-index: 2;
+    pointer-events: none;
+  }
+  .hero-content{
+    position: relative;
+    z-index: 3;
+    padding: 0 32px 88px;
+    width: 100%;
+  }
+  .hero-content .eyebrow{ margin-bottom: 22px; }
+  h1.name{
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2.6rem, 8vw, 6.4rem);
+    line-height: 0.98;
+    letter-spacing: -0.02em;
+    max-width: 18ch;
+  }
+  h1.name .char{
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(32px) rotate(4deg);
+    animation: charIn .7s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  @keyframes charIn{
+    to{ opacity: 1; transform: translateY(0) rotate(0deg); }
+  }
+  h1.name .cursor{
+    display: inline-block;
+    font-size: 0.6em;
+    color: var(--accent-2);
+    margin-left: 6px;
+    opacity: 0;
+    animation: cursorBlink 1s step-end infinite;
+    animation-delay: 1.4s;
+  }
+  @keyframes cursorBlink{
+    0%, 100%{ opacity: 0; }
+    50%{ opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    h1.name .char{ opacity: 1; transform: none; animation: none; }
+    h1.name .cursor{ display: none; }
+  }
+  .tagline{
+    margin-top: 22px;
+    max-width: 46ch;
+    font-size: clamp(1rem, 1.6vw, 1.15rem);
+    color: var(--text-dim);
+  }
+  .hero-actions{
+    margin-top: 36px;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .btn{
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    padding: 13px 22px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    transition: border-color .2s, background .2s, transform .2s;
+    display: inline-block;
+  }
+  .btn:hover{ transform: translateY(-2px); }
+  .btn-primary{
+    background: var(--accent);
+    color: #14110A;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+  .btn-primary:hover{ background: #f2c25f; }
+  .btn-ghost{
+    color: var(--text);
+  }
+  .btn-ghost:hover{ border-color: var(--accent-2); }
+
+  .scroll-cue{
+    position: absolute;
+    right: 32px;
+    bottom: 40px;
+    z-index: 3;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    writing-mode: vertical-rl;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .scroll-cue::after{
+    content: '';
+    width: 1px; height: 42px;
+    background: var(--text-dim);
+    display: block;
+  }
+  @media (max-width: 640px){ .scroll-cue{ display: none; } }
+
+  /* ---------- SECTIONS GENERIC ---------- */
+  section{
+    padding: 120px 0;
+    position: relative;
+  }
+  .section-head{
+    margin-bottom: 56px;
+  }
+  h2.section-title{
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+    letter-spacing: -0.01em;
+    margin-top: 16px;
+    max-width: 16ch;
+  }
+
+  /* ---------- ABOUT ---------- */
+  .about-grid{
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 64px;
+    align-items: center;
+  }
+  .about-copy p{
+    color: var(--text-dim);
+    max-width: 54ch;
+    margin-bottom: 18px;
+    font-size: 1rem;
+  }
+  .principles{
+    margin-top: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .principle{
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+  }
+  .principle .dot{
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent-2);
+    margin-top: 8px;
+    flex-shrink: 0;
+  }
+  .principle h3{
+    font-family: var(--display);
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .principle p{ color: var(--text-dim); font-size: 0.92rem; }
+
+  #about-canvas{
+    width: 100%;
+    aspect-ratio: 1/1;
+    max-width: 380px;
+    margin: 0 auto;
+  }
+  @media (max-width: 860px){
+    .about-grid{ grid-template-columns: 1fr; }
+    #about-canvas{ max-width: 260px; }
+  }
+
+  /* ---------- PROJECTS ---------- */
+  .project-grid{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    perspective: 1200px;
+  }
+  @media (max-width: 900px){
+    .project-grid{ grid-template-columns: 1fr; }
+  }
+  .card{
+    background: linear-gradient(160deg, var(--surface), var(--surface-2));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 30px 26px;
+    transform-style: preserve-3d;
+    transition: transform .12s ease-out, border-color .3s;
+    will-change: transform;
+  }
+  .card:hover{ border-color: rgba(232,181,77,0.35); }
+  .card-index{
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    transform: translateZ(20px);
+  }
+  .card h3{
+    font-family: var(--display);
+    font-size: 1.35rem;
+    margin: 14px 0 10px;
+    transform: translateZ(30px);
+  }
+  .card p{
+    color: var(--text-dim);
+    font-size: 0.92rem;
+    margin-bottom: 20px;
+    transform: translateZ(20px);
+  }
+  .tags{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+    transform: translateZ(20px);
+  }
+  .tag{
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.05);
+    color: var(--text-dim);
+    letter-spacing: 0.02em;
+  }
+  .card-link{
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--accent-2);
+    transform: translateZ(20px);
+    display: inline-block;
+  }
+  .card-link:hover{ text-decoration: underline; }
+
+  /* ---------- SKILLS ---------- */
+  .skill-cats{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px;
+  }
+  @media (max-width: 760px){
+    .skill-cats{ grid-template-columns: 1fr; gap: 28px; }
+  }
+  .skill-cat h3{
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .skill-pills{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .skill-pill{
+    font-family: var(--body);
+    font-size: 0.88rem;
+    padding: 9px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--text);
+  }
+
+  /* ---------- CONTACT ---------- */
+  .contact{
+    text-align: left;
+    border-top: 1px solid var(--line);
+  }
+  .contact-heading{
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2rem, 6vw, 4rem);
+    letter-spacing: -0.02em;
+    max-width: 14ch;
+  }
+  .contact-email{
+    display: inline-block;
+    margin-top: 28px;
+    font-family: var(--mono);
+    font-size: clamp(1rem, 2.4vw, 1.3rem);
+    color: var(--accent);
+    border-bottom: 1px solid transparent;
+    transition: border-color .2s;
+  }
+  .contact-email:hover{ border-color: var(--accent); }
+  .socials{
+    margin-top: 44px;
+    display: flex;
+    gap: 24px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--text-dim);
+  }
+  .socials a:hover{ color: var(--text); }
+
+  footer{
+    padding: 32px;
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-mark">S. BAHRI</div>
+  <div class="nav-links">
+    <a href="#work">Work</a>
+    <span class="sep">·</span>
+    <a href="#about">About</a>
+    <span class="sep">·</span>
+    <a href="#skills">Skills</a>
+    <span class="sep">·</span>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-fade"></div>
+  <div class="hero-content">
+    <div class="wrap" style="padding:0;">
+      <span class="eyebrow">Full-Stack Engineer</span>
+      <h1 class="name" id="hero-name">Saiful<br>Bahri<span class="cursor">▍</span></h1>
+      <p class="tagline">I build fast, resilient web products — from database schema to pixel-perfect interface. The graph behind this text is my actual stack, wired together.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#work">View Projects</a>
+        <a class="btn btn-ghost" href="#contact">Get in Touch</a>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-cue">DRAG TO ROTATE</div>
+</header>
+
+<main class="wrap">
+
+  <section id="about">
+    <div class="about-grid">
+      <div class="about-copy">
+        <span class="eyebrow">About</span>
+        <h2 class="section-title">Systems thinker, detail obsessive.</h2>
+        <p>Six years building web products for logistics, commerce, and media teams — usually the person who ends up owning both the API contract and the button states that consume it.</p>
+        <p>I like small teams, boring infrastructure, and interfaces that don't make people think. Most of my recent work has been distributed systems that still need to feel instant on a phone in a warehouse with bad signal.</p>
+        <div class="principles">
+          <div class="principle">
+            <span class="dot"></span>
+            <div><h3>Performance is a feature</h3><p>Every screen ships with a latency budget, not just a design.</p></div>
+          </div>
+          <div class="principle">
+            <span class="dot"></span>
+            <div><h3>Accessible by default</h3><p>Keyboard, screen reader, and reduced-motion paths get tested, not assumed.</p></div>
+          </div>
+          <div class="principle">
+            <span class="dot"></span>
+            <div><h3>Boring is a compliment</h3><p>The best infrastructure is the kind nobody has to think about at 2am.</p></div>
+          </div>
+        </div>
+      </div>
+      <canvas id="about-canvas"></canvas>
+    </div>
+  </section>
+
+  <section id="work">
+    <div class="section-head">
+      <span class="eyebrow">Selected Work</span>
+      <h2 class="section-title">Three products, three different failure modes solved.</h2>
+    </div>
+    <div class="project-grid">
+
+      <div class="card">
+        <div class="card-index">01</div>
+        <h3>Meridian</h3>
+        <p>Real-time analytics dashboard tracking 12,000+ delivery vehicles with sub-second map updates.</p>
+        <div class="tags">
+          <span class="tag">React</span><span class="tag">WebSocket</span><span class="tag">D3</span><span class="tag">Go</span>
+        </div>
+        <a class="card-link" href="#">View case study →</a>
+      </div>
+
+      <div class="card">
+        <div class="card-index">02</div>
+        <h3>Fenwick</h3>
+        <p>Headless commerce platform powering 40+ storefronts on a single shared checkout core.</p>
+        <div class="tags">
+          <span class="tag">Next.js</span><span class="tag">Postgres</span><span class="tag">Stripe</span><span class="tag">Redis</span>
+        </div>
+        <a class="card-link" href="#">View case study →</a>
+      </div>
+
+      <div class="card">
+        <div class="card-index">03</div>
+        <h3>Loom Notes</h3>
+        <p>Collaborative markdown editor with live multiplayer cursors and offline-first sync.</p>
+        <div class="tags">
+          <span class="tag">TypeScript</span><span class="tag">CRDT</span><span class="tag">WebRTC</span><span class="tag">Node</span>
+        </div>
+        <a class="card-link" href="#">View case study →</a>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="skills">
+    <div class="section-head">
+      <span class="eyebrow">Toolbox</span>
+      <h2 class="section-title">What I reach for, grouped by layer.</h2>
+    </div>
+    <div class="skill-cats">
+      <div class="skill-cat">
+        <h3>Frontend</h3>
+        <div class="skill-pills">
+          <span class="skill-pill">React</span>
+          <span class="skill-pill">TypeScript</span>
+          <span class="skill-pill">Next.js</span>
+          <span class="skill-pill">Three.js</span>
+        </div>
+      </div>
+      <div class="skill-cat">
+        <h3>Backend</h3>
+        <div class="skill-pills">
+          <span class="skill-pill">Node.js</span>
+          <span class="skill-pill">Go</span>
+          <span class="skill-pill">PostgreSQL</span>
+          <span class="skill-pill">GraphQL</span>
+        </div>
+      </div>
+      <div class="skill-cat">
+        <h3>Infra & Tools</h3>
+        <div class="skill-pills">
+          <span class="skill-pill">Docker</span>
+          <span class="skill-pill">AWS</span>
+          <span class="skill-pill">Redis</span>
+          <span class="skill-pill">GitHub Actions</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="contact">
+    <span class="eyebrow">Contact</span>
+    <h2 class="contact-heading">Let's build something.</h2>
+    <a class="contact-email" href="mailto:hello@alexrivera.dev">hello@alexrivera.dev</a>
+    <div class="socials">
+      <a href="#">GitHub</a>
+      <a href="#">LinkedIn</a>
+      <a href="#">X / Twitter</a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span>© 2026 Saiful Bahri</span>
+  <span>Built with Three.js</span>
+</footer>
+
+<script>
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ============ HERO NAME: staggered letter reveal ============ */
+(function(){
+  const el = document.getElementById('hero-name');
+  const cursor = el.querySelector('.cursor');
+  const cursorHTML = cursor ? cursor.outerHTML : '';
+  const lines = el.innerHTML.replace(cursorHTML, '').split('<br>');
+
+  el.innerHTML = '';
+  let delay = 0.05;
+  lines.forEach((line, li) => {
+    const lineEl = document.createElement('span');
+    lineEl.style.display = 'block';
+    line.split('').forEach(ch => {
+      const s = document.createElement('span');
+      s.className = 'char';
+      s.textContent = ch === ' ' ? '\u00A0' : ch;
+      if(!reduceMotion){ s.style.animationDelay = delay.toFixed(2) + 's'; }
+      delay += 0.045;
+      lineEl.appendChild(s);
+    });
+    el.appendChild(lineEl);
+    if(li < lines.length - 1) delay += 0.08;
+  });
+  if(cursor){ el.appendChild(cursor); }
+})();
+
+/* ============ NAV: frosted background on scroll ============ */
+(function(){
+  const nav = document.querySelector('nav');
+  function onScroll(){
+    if(window.scrollY > 40){ nav.classList.add('scrolled'); }
+    else{ nav.classList.remove('scrolled'); }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+})();
+
+/* ============ HERO: tech constellation ============ */
+(function(){
+  const canvas = document.getElementById('hero-canvas');
+  const hero = document.querySelector('.hero');
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+  camera.position.set(0, 0, 11);
+
+  function size(){
+    const w = hero.clientWidth, h = hero.clientHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  size();
+  window.addEventListener('resize', size);
+
+  const group = new THREE.Group();
+  scene.add(group);
+
+  const labels = ['React','Node.js','TypeScript','GraphQL','Docker','Postgres','AWS','Redis','Go','WebSocket'];
+  const nodeCount = 15;
+  const nodes = [];
+
+  function fibonacciPoint(i, n, radius){
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const y = 1 - (i / (n - 1)) * 2;
+    const r = Math.sqrt(1 - y*y);
+    const theta = golden * i;
+    return new THREE.Vector3(Math.cos(theta)*r*radius, y*radius, Math.sin(theta)*r*radius);
+  }
+
+  function makeLabelSprite(text){
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.font = '500 30px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#EDEEF2';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 4, 34);
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.85 });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(2.4, 0.6, 1);
+    return sprite;
+  }
+
+  for(let i = 0; i < nodeCount; i++){
+    const pos = fibonacciPoint(i, nodeCount, 4.4);
+    const isAccent = i % 3 === 0;
+    const geo = new THREE.IcosahedronGeometry(isAccent ? 0.11 : 0.07, 1);
+    const mat = new THREE.MeshBasicMaterial({ color: isAccent ? 0xE8B54D : 0x55D6BE });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(pos);
+    group.add(mesh);
+    nodes.push(pos);
+
+    if(i < labels.length){
+      const label = makeLabelSprite(labels[i]);
+      label.position.copy(pos).multiplyScalar(1.18);
+      group.add(label);
+    }
+  }
+
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x2A3252, transparent: true, opacity: 0.5 });
+  for(let i = 0; i < nodes.length; i++){
+    for(let j = i+1; j < nodes.length; j++){
+      if(nodes[i].distanceTo(nodes[j]) < 4.6){
+        const g = new THREE.BufferGeometry().setFromPoints([nodes[i], nodes[j]]);
+        group.add(new THREE.Line(g, lineMat));
+      }
+    }
+  }
+
+  group.rotation.x = 0.3;
+
+  let dragging = false, lastX = 0, lastY = 0;
+  let velX = 0.0009, velY = 0.0003;
+  let targetVelX = velX, targetVelY = velY;
+
+  canvas.style.cursor = 'grab';
+  canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.style.cursor = 'grabbing'; });
+  window.addEventListener('pointerup', () => { dragging = false; canvas.style.cursor = 'grab'; });
+  window.addEventListener('pointermove', e => {
+    if(!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    group.rotation.y += dx * 0.005;
+    group.rotation.x += dy * 0.005;
+    lastX = e.clientX; lastY = e.clientY;
+  });
+
+  function animate(){
+    requestAnimationFrame(animate);
+    if(!dragging && !reduceMotion){
+      group.rotation.y += velX;
+      group.rotation.x += Math.sin(Date.now()*0.0002)*0.0002;
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+  if(reduceMotion){ renderer.render(scene, camera); }
+})();
+
+/* ============ ABOUT: small rotating icosahedron ============ */
+(function(){
+  const el = document.getElementById('about-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas: el, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.z = 5;
+
+  function size(){
+    const s = el.clientWidth;
+    renderer.setSize(s, s);
+    camera.aspect = 1;
+    camera.updateProjectionMatrix();
+  }
+  size();
+  window.addEventListener('resize', size);
+
+  const geo = new THREE.IcosahedronGeometry(1.6, 0);
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x55D6BE, wireframe: true, transparent: true, opacity: 0.7 });
+  const mesh = new THREE.Mesh(geo, wireMat);
+  scene.add(mesh);
+
+  const innerMat = new THREE.MeshBasicMaterial({ color: 0xE8B54D, transparent: true, opacity: 0.08 });
+  const inner = new THREE.Mesh(new THREE.IcosahedronGeometry(1.55, 0), innerMat);
+  scene.add(inner);
+
+  function animate(){
+    requestAnimationFrame(animate);
+    if(!reduceMotion){
+      mesh.rotation.x += 0.003;
+      mesh.rotation.y += 0.004;
+      inner.rotation.x -= 0.002;
+      inner.rotation.y += 0.002;
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+  if(reduceMotion){ renderer.render(scene, camera); }
+})();
+
+/* ============ CARD TILT ============ */
+if(!reduceMotion){
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `rotateY(${x*10}deg) rotateX(${-y*10}deg) translateZ(0)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = 'rotateY(0deg) rotateX(0deg)';
+    });
+  });
+}
+</script>
+
+</body>
+</html>
