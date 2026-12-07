@@ -2039,6 +2039,23 @@
             <p class="chart-caption">PROKSI EMAS · PERGERAKAN 7 HARI</p>
             <p class="source-status" data-source-status="pax-gold">Menghubungkan sumber data…</p>
           </article>
+          <article class="panel index-card" id="card-gold-gram" aria-labelledby="title-gold-gram">
+            <div class="card-heading">
+              <h3 id="title-gold-gram">Emas per Gram</h3>
+              <span class="symbol">IDR / GRAM</span>
+            </div>
+            <p class="price loading" id="gold-gram-price">MEMUAT…</p>
+            <div class="change-row">
+              <span class="change-value loading" id="gold-gram-change">MEMUAT…</span>
+              <span class="period">24 JAM</span>
+            </div>
+            <div class="range-grid">
+              <div><span class="range-label">PER GRAM (USD)</span><span class="range-value loading" id="gold-gram-usd">MEMUAT…</span></div>
+              <div><span class="range-label">PER ONS (PAXG)</span><span class="range-value loading" id="gold-gram-ounce">MEMUAT…</span></div>
+            </div>
+            <p class="chart-caption">DIHITUNG DARI SPOT PAXG ÷ 31,1035 G × KURS USD/IDR · BUKAN HARGA ANTAM</p>
+            <p class="source-status" id="gold-gram-status">Menghubungkan sumber data…</p>
+          </article>
           <article class="panel index-card" id="card-forex" aria-labelledby="title-forex">
             <div class="card-heading">
               <h3 id="title-forex">Dolar AS</h3>
@@ -4421,7 +4438,35 @@ function activateTab(tab, focus = false) {
       if (key === "global") renderGlobal();
       if (key === "fear") renderFear();
       if (key === "forex") renderForex();
+      renderGoldGram();
       updateTicker();
+    }
+
+    function renderGoldGram() {
+      const priceEl = $("gold-gram-price");
+      if (!priceEl) return;
+      const paxgEntry = coinData.get("pax-gold");
+      const rate = sources.forex && sources.forex.data ? sources.forex.data.rate : null;
+      const status = $("gold-gram-status");
+      if (!paxgEntry || !valid(paxgEntry.coin.current_price) || !valid(rate)) {
+        if (!paxgEntry) {
+          setValue(priceEl, "DATA TIDAK TERSEDIA", "unavailable");
+          status.textContent = "Menunggu harga PAXG & kurs USD/IDR…";
+        }
+        return;
+      }
+      const ounceUsd = paxgEntry.coin.current_price;
+      const gramUsd = ounceUsd / 31.1034768;
+      const gramIdr = gramUsd * rate;
+      const rp = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
+      setValue(priceEl, rp.format(gramIdr));
+      const coin = paxgEntry.coin;
+      const change = valid(coin.price_change_percentage_24h_in_currency)
+        ? coin.price_change_percentage_24h_in_currency : coin.price_change_percentage_24h;
+      setValue($("gold-gram-change"), percent(change), valid(change) ? tone(change) : "neutral");
+      setValue($("gold-gram-usd"), usd(gramUsd));
+      setValue($("gold-gram-ounce"), usd(ounceUsd));
+      status.textContent = "Dihitung dari data spot & kurs terbaru.";
     }
 
     function renderCrypto() {
