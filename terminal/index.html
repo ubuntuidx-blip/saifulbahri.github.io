@@ -1,0 +1,4698 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="SipHeidi Terminal: terminal pasar personal dengan data langsung dari API publik.">
+  <title>SipHeidi Terminal — Pasar Langsung</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #050505;
+      --panel: #0d0d0d;
+      --border: #2a2a2a;
+      --text: #e8e8e8;
+      --muted: #8a8a8a;
+      --orange: #ff9e2c;
+      --green: #2ecc71;
+      --red: #ff4d4d;
+      --font: "IBM Plex Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-width: 320px;
+      min-height: 100%;
+      background: var(--background);
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--background);
+      font-family: var(--font);
+      font-size: 12px;
+      line-height: 1.6;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button {
+      color: inherit;
+      font: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--orange);
+      outline-offset: 4px;
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.65;
+    }
+
+    a {
+      color: var(--muted);
+      text-decoration-color: var(--border);
+      text-underline-offset: 3px;
+    }
+
+    a:hover {
+      color: var(--orange);
+      text-decoration-color: var(--orange);
+    }
+
+    ::selection {
+      color: var(--background);
+      background: var(--orange);
+    }
+
+    .shell {
+      width: min(1600px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .site-header {
+      min-height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      border-bottom: 1px solid var(--orange);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border: 1px solid var(--orange);
+      color: var(--orange);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--orange);
+      font-size: clamp(17px, 2vw, 23px);
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.6px;
+    }
+
+    .brand-subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 2px;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 22px;
+    }
+
+    .clock-block {
+      text-align: right;
+    }
+
+    .micro-label {
+      display: block;
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+    }
+
+    #live-clock {
+      display: block;
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .refresh-block {
+      display: grid;
+      justify-items: end;
+      gap: 6px;
+    }
+
+    #btn-refresh {
+      min-height: 32px;
+      padding: 5px 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--orange);
+      border-radius: 0;
+      color: var(--orange);
+      background: transparent;
+      cursor: pointer;
+      transition: background 150ms;
+    }
+
+    #btn-refresh:hover:not(:disabled) {
+      background: rgba(255, 158, 44, 0.1);
+    }
+
+    .refresh-icon {
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    #btn-refresh[aria-busy="true"] .refresh-icon {
+      animation: rotate 1s linear infinite;
+    }
+
+    #last-updated {
+      color: var(--muted);
+      font-size: 9px;
+      text-align: right;
+    }
+
+    .navigation {
+      display: flex;
+      align-items: stretch;
+      gap: 5px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .tab {
+      position: relative;
+      min-height: 46px;
+      padding: 0 17px;
+      flex-shrink: 0;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      color: var(--muted);
+      background: transparent;
+      font-size: 11px;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+
+    .tab:hover {
+      color: var(--text);
+      background: var(--panel);
+    }
+
+    .tab[aria-selected="true"] {
+      border-bottom-color: var(--orange);
+      color: var(--orange);
+      background: var(--panel);
+    }
+
+    main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .market-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 20px 0 12px;
+    }
+
+    .market-heading h2 {
+      margin: 0;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1px;
+    }
+
+    .connection-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 10px;
+      text-align: right;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      flex-shrink: 0;
+      background: var(--muted);
+    }
+
+    .connection-status[data-state="ready"] .status-dot {
+      background: var(--green);
+    }
+
+    .connection-status[data-state="partial"] .status-dot {
+      background: var(--orange);
+    }
+
+    .connection-status[data-state="error"] .status-dot {
+      background: var(--red);
+    }
+
+    .ticker {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      min-height: 41px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    .ticker-label {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      padding: 0 12px;
+      border-right: 1px solid var(--orange);
+      color: var(--orange);
+      background: var(--panel);
+      font-size: 10px;
+      letter-spacing: 1px;
+    }
+
+    .ticker-window {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .ticker-track {
+      width: max-content;
+      display: flex;
+      animation: ticker-scroll 40s linear infinite;
+    }
+
+    .ticker:hover .ticker-track,
+    .ticker:focus-within .ticker-track {
+      animation-play-state: paused;
+    }
+
+    .ticker-group {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      min-height: 39px;
+    }
+
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 20px;
+      white-space: nowrap;
+    }
+
+    .ticker-item::after {
+      margin-left: 10px;
+      color: var(--border);
+      content: "│";
+    }
+
+    .ticker-symbol {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .ticker-value {
+      color: var(--text);
+      font-size: 11px;
+    }
+
+    .ticker-change {
+      font-size: 10px;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 22px 0 9px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 400;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+
+    .section-label span:last-child {
+      letter-spacing: 0.3px;
+      text-align: right;
+    }
+
+    .index-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .panel {
+      min-width: 0;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    .index-card {
+      padding: 14px 13px 10px;
+    }
+
+    .card-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .card-heading h3 {
+      margin: 0;
+      color: var(--orange);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .symbol {
+      color: var(--muted);
+      font-size: 9px;
+      white-space: nowrap;
+    }
+
+    .price {
+      min-height: 34px;
+      margin: 0;
+      color: var(--text);
+      font-size: clamp(20px, 1.8vw, 29px);
+      font-weight: 500;
+      line-height: 1.3;
+      letter-spacing: -1px;
+      overflow-wrap: anywhere;
+    }
+
+    .change-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-height: 30px;
+      margin-top: 4px;
+    }
+
+    .change-value {
+      font-size: 12px;
+    }
+
+    .period {
+      color: var(--muted);
+      font-size: 9px;
+    }
+
+    .range-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .range-grid > div:last-child {
+      text-align: right;
+    }
+
+    .range-label {
+      display: block;
+      color: var(--muted);
+      font-size: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    .range-value {
+      display: block;
+      margin-top: 2px;
+      font-size: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .sparkline-box {
+      position: relative;
+      height: 64px;
+      margin-top: 12px;
+      overflow: hidden;
+    }
+
+    .sparkline {
+      width: 100%;
+      height: 64px;
+      display: block;
+    }
+
+    .sparkline-message {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 9px;
+      text-align: center;
+    }
+
+    .chart-caption {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    .forex-note {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      margin-top: 12px;
+      color: var(--orange);
+      font-size: 22px;
+      letter-spacing: -1px;
+    }
+
+    .forex-note small {
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 0;
+    }
+
+    .source-status {
+      min-height: 26px;
+      margin: 9px 0 0;
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 8px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+
+    .source-status[data-error="true"] {
+      color: var(--red);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+      margin-bottom: 24px;
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 43px;
+      padding: 11px 15px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-heading h3 {
+      margin: 0;
+      color: var(--orange);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+    }
+
+    .panel-tag {
+      color: var(--muted);
+      font-size: 8px;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+    }
+
+    .overview-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(200px, 0.85fr);
+    }
+
+    .global-block {
+      padding: 5px 15px 12px;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 59px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .metric-value {
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 500;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .fear-block {
+      padding: 15px;
+      border-left: 1px solid var(--border);
+    }
+
+    .fear-heading {
+      margin: 0;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 400;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .fear-reading {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    #fear-value {
+      color: var(--orange);
+      font-size: 42px;
+      font-weight: 500;
+      line-height: 1.25;
+      letter-spacing: -2px;
+    }
+
+    .fear-denominator {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    #fear-classification {
+      display: block;
+      min-height: 25px;
+      margin-top: 3px;
+      font-size: 11px;
+    }
+
+    .fear-meter {
+      position: relative;
+      height: 9px;
+      margin-top: 14px;
+      background: #252525;
+    }
+
+    .fear-meter.has-data {
+      background: linear-gradient(90deg, var(--red), var(--orange), var(--green));
+    }
+
+    #fear-marker {
+      position: absolute;
+      top: -4px;
+      width: 3px;
+      height: 17px;
+      background: var(--text);
+      box-shadow: 0 0 0 2px var(--panel);
+      transform: translateX(-50%);
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 8px;
+    }
+
+    .zone-body {
+      padding: 15px;
+    }
+
+    .zone-prices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .zone-price {
+      display: block;
+      margin-top: 4px;
+      font-size: 17px;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    .entry-price {
+      color: var(--orange);
+    }
+
+    .zone-result {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    #zone-difference {
+      display: block;
+      font-size: clamp(19px, 2vw, 27px);
+      font-weight: 500;
+      line-height: 1.3;
+      letter-spacing: -0.7px;
+    }
+
+    .zone-result-caption {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 9px;
+    }
+
+    #zone-label {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 3px 7px;
+      border: 1px solid var(--border);
+      font-size: 9px;
+    }
+
+    .zone-note {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 9px;
+    }
+
+    .positive {
+      color: var(--green) !important;
+    }
+
+    .negative {
+      color: var(--red) !important;
+    }
+
+    .neutral {
+      color: var(--muted) !important;
+    }
+
+    .loading {
+      color: var(--muted) !important;
+      font-size: 10px !important;
+      font-weight: 400 !important;
+      letter-spacing: 0.5px !important;
+      animation: loading-pulse 1.5s ease-in-out infinite;
+    }
+
+    .unavailable {
+      color: var(--muted) !important;
+      font-size: 10px !important;
+      letter-spacing: 0 !important;
+    }
+
+    .placeholder-panel {
+      display: grid;
+      place-items: center;
+      min-height: 370px;
+      margin: 22px 0;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .placeholder-label {
+      color: var(--orange);
+      font-size: 11px;
+      letter-spacing: 2px;
+    }
+
+    .placeholder-panel h2 {
+      margin: 15px 0 8px;
+      font-size: 18px;
+      font-weight: 400;
+    }
+
+    .placeholder-panel p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .site-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 15px 0 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.9;
+    }
+
+    .site-footer p {
+      margin: 0;
+    }
+
+    .footer-right {
+      text-align: right;
+    }
+
+    .footer-accent {
+      color: var(--orange);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @keyframes ticker-scroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    @keyframes loading-pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes rotate {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (min-width: 1500px) {
+      .index-card { padding: 17px 17px 12px; }
+      .sparkline-box, .sparkline { height: 78px; }
+      .forex-note { height: 78px; }
+    }
+
+    @media (max-width: 1100px) {
+      .shell { padding: 0 16px; }
+      .index-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .detail-grid { grid-template-columns: 1fr; }
+      .price { font-size: 26px; }
+      .zone-prices { max-width: 500px; }
+    }
+
+    @media (max-width: 700px) {
+      .site-header { align-items: flex-start; padding: 20px 0 15px; gap: 18px; flex-direction: column; }
+      .header-controls { justify-content: space-between; width: 100%; gap: 12px; }
+      .clock-block { text-align: left; }
+      .index-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .overview-layout { grid-template-columns: 1fr; }
+      .fear-block { border-left: 0; border-top: 1px solid var(--border); }
+      .site-footer { flex-direction: column; gap: 8px; }
+      .footer-right { text-align: left; }
+      .market-heading { align-items: flex-start; }
+      .connection-status { max-width: 180px; font-size: 9px; }
+      .tab { min-height: 43px; padding: 0 13px; }
+    }
+
+    @media (max-width: 390px) {
+      .shell { padding: 0 10px; }
+      .index-card { padding: 12px 9px 9px; }
+      .card-heading { gap: 4px; }
+      .card-heading h3 { font-size: 9px; letter-spacing: 0.5px; }
+      .price { font-size: 21px; }
+      .range-grid { grid-template-columns: 1fr; gap: 4px; }
+      .range-grid > div:last-child { text-align: left; }
+      .metric-value { font-size: 15px; }
+      .brand-subtitle { letter-spacing: 1.4px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .ticker-window { overflow-x: auto; }
+      .ticker-group[aria-hidden="true"] { display: none; }
+    }
+  #panel-chart,
+#panel-watch {
+  color: #d8d8d8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.chart-panel,
+.watch-panel {
+  min-width: 0;
+  padding: 16px;
+  background: #0a0a0a;
+  border: 1px solid #2a2a2a;
+}
+
+.chart-toolbar,
+.watch-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.chart-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#panel-chart select,
+#panel-chart button,
+#panel-watch select,
+#panel-watch button {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid #2a2a2a;
+  border-radius: 0;
+  background: #111;
+  color: #d8d8d8;
+  font: inherit;
+  font-size: 12px;
+  color-scheme: dark;
+}
+
+#panel-chart button,
+#panel-watch button {
+  cursor: pointer;
+}
+
+#panel-chart button:hover,
+#panel-watch button:hover,
+#panel-chart select:hover,
+#panel-watch select:hover {
+  border-color: #ff9e2c;
+  color: #ff9e2c;
+}
+
+#panel-chart button:focus-visible,
+#panel-watch button:focus-visible,
+#panel-chart select:focus-visible,
+#panel-watch select:focus-visible {
+  outline: 2px solid #ff9e2c;
+  outline-offset: 3px;
+}
+
+#panel-chart .range-btn.active {
+  border-color: #ff9e2c;
+  background: #ff9e2c;
+  color: #000;
+  font-weight: 700;
+}
+
+.chart-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-stats span {
+  overflow-wrap: anywhere;
+}
+
+#ohlc-canvas {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 380px;
+  background: #0a0a0a;
+  border: 1px solid #2a2a2a;
+}
+
+.chart-legend {
+  margin: 12px 0 0;
+  color: #999;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+#chart-status,
+#watch-status {
+  min-height: 1.5em;
+  margin: 10px 0 0;
+  color: #ff9e2c;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.watch-scroll {
+  overflow-x: auto;
+}
+
+.watch-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(110px, auto)
+                         minmax(90px, auto) minmax(90px, auto)
+                         minmax(135px, auto);
+  align-items: center;
+  gap: 14px;
+  min-width: 650px;
+  padding: 14px 0;
+  border-bottom: 1px solid #242424;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.watch-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.watch-name strong {
+  color: #eee;
+  font-weight: 600;
+}
+
+.watch-name span {
+  color: #888;
+  font-size: 11px;
+}
+
+.watch-price,
+.watch-badge {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.watch-badge {
+  padding: 4px 6px;
+  border: 1px solid currentColor;
+  font-size: 11px;
+}
+
+.badge-up {
+  color: #2ecc71;
+}
+
+.badge-down {
+  color: #ff4d4d;
+}
+
+.watch-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+#panel-watch .watch-actions button {
+  min-height: 32px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+#watch-empty {
+  padding: 20px 0;
+  color: #999;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#panel-chart [hidden],
+#panel-watch [hidden] {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  .chart-panel,
+  .watch-panel {
+    padding: 12px;
+  }
+
+  .chart-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chart-toolbar,
+  .watch-toolbar {
+    gap: 8px;
+  }
+}
+    #panel-screen,
+#panel-folio {
+  --terminal-bg: #080808;
+  --terminal-surface: #111;
+  --terminal-border: #303030;
+  --terminal-orange: #ff9d00;
+  --terminal-text: #e5e5e5;
+  --terminal-muted: #aaa;
+  color: var(--terminal-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+#panel-screen .panel,
+#panel-folio .panel {
+  padding: 18px;
+  margin-bottom: 16px;
+  border: 1px solid var(--terminal-border);
+  background: var(--terminal-bg);
+  min-width: 0;
+}
+
+#panel-screen h2,
+#panel-folio h2 {
+  margin: 0 0 16px;
+  color: var(--terminal-orange);
+  font-size: 1rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+#panel-screen h3,
+#panel-folio h3 {
+  margin: 0 0 12px;
+  font-size: .85rem;
+}
+
+#panel-screen .naik,
+#panel-folio .naik {
+  color: #62dd99;
+}
+
+#panel-screen .turun,
+#panel-folio .turun {
+  color: #ff7474;
+}
+
+#panel-screen .terminal-note,
+#panel-folio .terminal-note,
+#screen-count,
+#panel-folio dt,
+#panel-folio small,
+#screen-table small {
+  color: var(--terminal-muted);
+  font-size: .78rem;
+}
+
+#panel-screen .terminal-note,
+#panel-folio .terminal-note {
+  line-height: 1.6;
+}
+
+.terminal-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.screen-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+#screen-search {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+#panel-screen input,
+#panel-folio input[type="number"],
+#panel-folio select {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #555;
+  border-radius: 0;
+  background: #080808;
+  color: var(--terminal-text);
+  font: inherit;
+  color-scheme: dark;
+  accent-color: var(--terminal-orange);
+}
+
+#panel-screen input::placeholder,
+#panel-folio input::placeholder {
+  color: #999;
+  opacity: 1;
+}
+
+#panel-screen button,
+#panel-folio button {
+  padding: 10px 12px;
+  border: 1px solid var(--terminal-orange);
+  border-radius: 0;
+  background: #17120a;
+  color: var(--terminal-orange);
+  font: inherit;
+  cursor: pointer;
+}
+
+#panel-screen button:hover,
+#panel-folio button:hover {
+  background: #30200b;
+}
+
+#panel-screen button:disabled {
+  cursor: wait;
+  opacity: .55;
+}
+
+#panel-screen :focus-visible,
+#panel-folio :focus-visible {
+  outline: 2px solid var(--terminal-orange);
+  outline-offset: 3px;
+}
+
+.screen-table-wrap {
+  max-height: 65vh;
+  overflow: auto;
+  border: 1px solid var(--terminal-border);
+}
+
+#screen-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#screen-table th,
+#screen-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #252525;
+  text-align: right;
+  white-space: nowrap;
+}
+
+#screen-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #18130b;
+  color: var(--terminal-orange);
+  box-shadow: 0 1px 0 #555;
+  cursor: pointer;
+}
+
+#screen-table th:nth-child(2),
+#screen-table td:nth-child(2) {
+  text-align: left;
+}
+
+#screen-table th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  justify-content: flex-end;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+#screen-table th:nth-child(2) button {
+  justify-content: flex-start;
+}
+
+#screen-table th button::after {
+  content: "↕";
+  color: #aaa;
+}
+
+#screen-table th[aria-sort="ascending"] button::after {
+  content: "↑";
+  color: var(--terminal-orange);
+}
+
+#screen-table th[aria-sort="descending"] button::after {
+  content: "↓";
+  color: var(--terminal-orange);
+}
+
+#screen-table tbody tr:hover {
+  background: #17130d;
+}
+
+#screen-table td small {
+  margin-left: 8px;
+}
+
+.movers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.movers-grid h3 {
+  color: var(--terminal-orange);
+}
+
+.mover-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) minmax(75px, auto) minmax(95px, auto);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--terminal-border);
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mover-row strong {
+  overflow-wrap: anywhere;
+}
+
+.mover-row span {
+  text-align: right;
+}
+
+.folio-form {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.2fr) repeat(2, minmax(140px, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 20px;
+}
+
+.folio-form label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  color: var(--terminal-muted);
+  font-size: .78rem;
+}
+
+.folio-form input,
+.folio-form select {
+  width: 100%;
+}
+
+.folio-row {
+  padding: 16px 0;
+  border-top: 1px solid var(--terminal-border);
+}
+
+.folio-row-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.folio-row-heading h3 {
+  margin: 0;
+}
+
+#panel-folio .folio-row-heading button {
+  padding: 6px 10px;
+  font-size: .75rem;
+}
+
+.folio-metrics {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.folio-metrics dt {
+  margin-bottom: 6px;
+}
+
+.folio-metrics dd {
+  margin: 0;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.summary-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--terminal-border);
+  background: var(--terminal-surface);
+}
+
+.summary-grid span {
+  color: var(--terminal-muted);
+  font-size: .75rem;
+}
+
+.summary-grid strong {
+  color: var(--terminal-orange);
+  font-size: clamp(1.15rem, 1.8vw, 1.8rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.folio-zone-price {
+  color: var(--terminal-orange);
+  font-size: clamp(1.5rem, 3vw, 2.4rem);
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+#folio-zone p {
+  margin: 10px 0 0;
+}
+
+.collect-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.collect-list h3 {
+  color: var(--terminal-orange);
+}
+
+.collect-list ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--terminal-text);
+  font-size: .82rem;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+#screen-status,
+#folio-status {
+  min-height: 1.5em;
+  color: #ffc278;
+  font-size: .82rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 1000px) {
+  .folio-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .folio-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .movers-grid,
+  .collect-list,
+  .folio-form,
+  .summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .folio-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #panel-screen .panel,
+  #panel-folio .panel {
+    padding: 12px;
+  }
+
+  #screen-count {
+    flex-basis: 100%;
+  }
+}
+    #panel-news {
+  color: #e6e6e6;
+}
+
+#panel-news .news-panel {
+  margin-bottom: 16px;
+  padding: 16px;
+  background: #0b0b0b;
+  border: 1px solid #333;
+}
+
+#panel-news .news-panel > h2 {
+  margin: 0 0 14px;
+  color: #ff9800;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#panel-news .sentiment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#panel-news .sentiment-card {
+  min-width: 0;
+  padding: 14px;
+  background: #111;
+  border: 1px solid #333;
+}
+
+#panel-news .sentiment-card h3 {
+  margin: 0 0 12px;
+  color: #aaa;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+#panel-news .sentiment-number {
+  display: block;
+  color: #ff9800;
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+#panel-news .sentiment-card p {
+  margin: 10px 0 0;
+  color: #bbb;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+#panel-news .sentiment-unavailable .sentiment-number {
+  color: #888;
+}
+
+#panel-news .fng-meter {
+  height: 10px;
+  margin-top: 14px;
+  overflow: hidden;
+  background: #222;
+  border-radius: 2px;
+}
+
+#panel-news .fng-meter > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ed5353 0%, #f5c84c 50%, #56bd79 100%);
+}
+
+#panel-news .news-item {
+  padding: 14px 0;
+  border-bottom: 1px solid #2c2c2c;
+}
+
+#panel-news .news-item:first-child {
+  padding-top: 0;
+}
+
+#panel-news .news-item h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+#panel-news .news-item a {
+  color: #ededed;
+  text-decoration: none;
+}
+
+#panel-news .news-item a:hover {
+  color: #ff9800;
+  text-decoration: underline;
+}
+
+#panel-news .news-meta,
+#panel-news .news-status,
+#panel-news .news-note {
+  color: #aaa;
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+#panel-news .news-meta {
+  margin: 6px 0 0;
+}
+
+#panel-news .news-status {
+  margin: 12px 0 0;
+}
+
+#panel-news .news-status:empty {
+  display: none;
+}
+
+#panel-news .news-note {
+  margin: -4px 0 12px;
+}
+
+#panel-news .cal-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.9fr) minmax(0, 2fr) minmax(150px, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 12px 0;
+  border-bottom: 1px solid #2c2c2c;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+#panel-news .cal-date {
+  color: #aaa;
+}
+
+#panel-news .cal-name {
+  overflow-wrap: anywhere;
+}
+
+#panel-news .cal-countdown {
+  color: #ff9800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#panel-news .cal-past,
+#panel-news .cal-past .cal-date,
+#panel-news .cal-past .cal-countdown {
+  color: #777;
+}
+
+#panel-news .news-fallback:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 12px;
+}
+
+#panel-news .news-fallback[hidden] {
+  display: none;
+}
+
+#panel-news .news-fallback a {
+  color: #ff9800;
+  font-size: 0.85rem;
+  text-underline-offset: 3px;
+}
+
+#panel-news .news-fallback a:hover {
+  color: #ffc166;
+}
+
+#panel-news a:focus-visible {
+  outline: 2px solid #ff9800;
+  outline-offset: 4px;
+}
+
+@media (max-width: 720px) {
+  #panel-news .sentiment-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #panel-news .cal-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 12px;
+  }
+
+  #panel-news .cal-date {
+    grid-column: 1 / -1;
+  }
+
+  #panel-news .cal-countdown {
+    max-width: 150px;
+  }
+}
+
+@media (max-width: 400px) {
+  #panel-news .cal-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #panel-news .cal-countdown {
+    max-width: none;
+    text-align: left;
+  }
+}
+    #panel-screen .panel,
+#panel-folio .panel {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+#screen-table {
+  min-width: 760px;
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+
+.about-grid > .panel {
+  min-width: 0;
+  padding: 20px;
+}
+
+.about-grid > .panel:first-child {
+  grid-row: span 2;
+}
+
+#panel-about h2,
+#panel-about h3 {
+  color: #ff9800;
+}
+
+#panel-about p,
+#panel-about li {
+  line-height: 1.65;
+}
+
+.about-checklist {
+  list-style: none;
+  padding: 0;
+}
+
+.about-checklist li {
+  margin-block: 7px;
+}
+
+.about-version {
+  margin: 16px 0 0;
+  color: #a5a5a5;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid #66503a;
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  background: #191511;
+  color: #ffad42;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.8em;
+  line-height: 1.3;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+@media (max-width: 900px) {
+  :is(.index-grid, .indices-grid, .summary-grid, .folio-summary) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .movers-grid,
+  .games-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :is(.terminal-header, #terminal-header) {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  :is(.terminal-header, #terminal-header) > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :is(.terminal-header, #terminal-header) :is(.header-actions, .header-status) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .folio-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .folio-form > * {
+    min-width: 0;
+    max-width: 100%;
+    grid-column: auto;
+  }
+
+  .chart-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chart-toolbar > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  :is(
+    .index-grid,
+    .indices-grid,
+    .summary-grid,
+    .folio-summary,
+    .main-grid,
+    .dashboard-grid,
+    .market-grid,
+    .chart-grid,
+    .watch-grid,
+    .screen-grid,
+    .folio-grid,
+    .news-grid,
+    .movers-grid,
+    .games-grid,
+    .about-grid
+  ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-grid > .panel:first-child {
+    grid-row: auto;
+  }
+
+  :is(.index-card, .summary-card, .market-card, .price-card)
+    :is(.price, .card-price, .index-price, .index-value, .summary-value),
+  .card-price,
+  .index-price {
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+
+  [role="tablist"] {
+    display: flex;
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #8a5723 #141414;
+  }
+
+  [role="tablist"] [role="tab"] {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  #ohlc-canvas {
+    height: 280px;
+  }
+
+  #panel-folio table {
+    font-size: 12px;
+  }
+
+  #panel-folio :is(th, td) {
+    padding: 7px 6px;
+  }
+
+  .about-grid > .panel {
+    padding: 14px;
+  }
+}
+    </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <div>
+          <h1>SIPHEIDI TERMINAL</h1>
+          <p class="brand-subtitle">TERMINAL PASAR PERSONAL</p>
+        </div>
+      </div>
+      <div class="header-controls">
+        <div class="clock-block">
+          <span class="micro-label">Waktu Jakarta</span>
+          <time id="live-clock">MEMUAT…</time>
+        </div>
+        <div class="refresh-block">
+          <button id="btn-refresh" type="button" aria-busy="false">
+            <span class="refresh-icon" aria-hidden="true">↻</span>
+            <span>Segarkan</span>
+          </button>
+          <span id="last-updated">Data per: MEMUAT…</span>
+        </div>
+      </div>
+    </header>
+    <nav class="navigation" role="tablist" aria-label="Modul terminal">
+      <button class="tab" id="tab-market" role="tab" aria-selected="true" aria-controls="panel-market" tabindex="0">MARKET</button>
+      <button class="tab" id="tab-chart" role="tab" aria-selected="false" aria-controls="panel-chart" tabindex="-1">CHART</button>
+      <button class="tab" id="tab-watch" role="tab" aria-selected="false" aria-controls="panel-watch" tabindex="-1">WATCH</button>
+      <button class="tab" id="tab-folio" role="tab" aria-selected="false" aria-controls="panel-folio" tabindex="-1">FOLIO</button>
+      <button class="tab" id="tab-screen" role="tab" aria-selected="false" aria-controls="panel-screen" tabindex="-1">SCREEN</button>
+      <button class="tab" id="tab-news" role="tab" aria-selected="false" aria-controls="panel-news" tabindex="-1">NEWS</button>
+      <button class="tab" id="tab-about" role="tab" aria-selected="false" aria-controls="panel-about" tabindex="-1">ABOUT</button>
+    </nav>
+    <main>
+      <section id="panel-market" role="tabpanel" aria-labelledby="tab-market" tabindex="0">
+        <div class="market-heading">
+          <h2>MONITOR PASAR</h2>
+          <span class="connection-status" id="connection-status" data-state="loading">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connection-text">Menghubungkan sumber data…</span>
+          </span>
+        </div>
+        <div class="ticker" tabindex="0" aria-label="Pita harga pasar; arahkan kursor atau fokus untuk menjeda">
+          <span class="ticker-label">LIVE</span>
+          <div class="ticker-window">
+            <div class="ticker-track" id="ticker-track">
+              <div class="ticker-group" id="ticker-primary">
+                <span class="ticker-item"><span class="ticker-symbol">BTC</span><span class="ticker-value loading">MEMUAT…</span></span>
+                <span class="ticker-item"><span class="ticker-symbol">ETH</span><span class="ticker-value loading">MEMUAT…</span></span>
+                <span class="ticker-item"><span class="ticker-symbol">SOL</span><span class="ticker-value loading">MEMUAT…</span></span>
+                <span class="ticker-item"><span class="ticker-symbol">EMAS (PAXG)</span><span class="ticker-value loading">MEMUAT…</span></span>
+                <span class="ticker-item"><span class="ticker-symbol">USD/IDR</span><span class="ticker-value loading">MEMUAT…</span></span>
+                <span class="ticker-item"><span class="ticker-symbol">FEAR &amp; GREED</span><span class="ticker-value loading">MEMUAT…</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="section-label">
+          <span>Indeks &amp; aset utama</span>
+          <span>USD kecuali dinyatakan lain · Grafik 7 hari</span>
+        </div>
+        <div class="index-grid">
+          <article class="panel index-card" id="card-bitcoin" aria-labelledby="title-bitcoin">
+            <div class="card-heading">
+              <h3 id="title-bitcoin">Bitcoin</h3>
+              <span class="symbol">BTC / USD</span>
+            </div>
+            <p class="price loading" data-field="price">MEMUAT…</p>
+            <div class="change-row">
+              <span class="change-value loading" data-field="change">MEMUAT…</span>
+              <span class="period">24 JAM</span>
+            </div>
+            <div class="range-grid">
+              <div><span class="range-label">TERTINGGI 24J</span><span class="range-value loading" data-field="high">MEMUAT…</span></div>
+              <div><span class="range-label">TERENDAH 24J</span><span class="range-value loading" data-field="low">MEMUAT…</span></div>
+            </div>
+            <div class="sparkline-box">
+              <canvas class="sparkline" data-coin="bitcoin" role="img" aria-label="Grafik Bitcoin tujuh hari" hidden></canvas>
+              <span class="sparkline-message loading">MEMUAT…</span>
+            </div>
+            <p class="chart-caption">PERGERAKAN 7 HARI · COINGECKO</p>
+            <p class="source-status" data-source-status="bitcoin">Menghubungkan sumber data…</p>
+          </article>
+          <article class="panel index-card" id="card-ethereum" aria-labelledby="title-ethereum">
+            <div class="card-heading">
+              <h3 id="title-ethereum">Ethereum</h3>
+              <span class="symbol">ETH / USD</span>
+            </div>
+            <p class="price loading" data-field="price">MEMUAT…</p>
+            <div class="change-row">
+              <span class="change-value loading" data-field="change">MEMUAT…</span>
+              <span class="period">24 JAM</span>
+            </div>
+            <div class="range-grid">
+              <div><span class="range-label">TERTINGGI 24J</span><span class="range-value loading" data-field="high">MEMUAT…</span></div>
+              <div><span class="range-label">TERENDAH 24J</span><span class="range-value loading" data-field="low">MEMUAT…</span></div>
+            </div>
+            <div class="sparkline-box">
+              <canvas class="sparkline" data-coin="ethereum" role="img" aria-label="Grafik Ethereum tujuh hari" hidden></canvas>
+              <span class="sparkline-message loading">MEMUAT…</span>
+            </div>
+            <p class="chart-caption">PERGERAKAN 7 HARI · COINGECKO</p>
+            <p class="source-status" data-source-status="ethereum">Menghubungkan sumber data…</p>
+          </article>
+          <article class="panel index-card" id="card-solana" aria-labelledby="title-solana">
+            <div class="card-heading">
+              <h3 id="title-solana">Solana</h3>
+              <span class="symbol">SOL / USD</span>
+            </div>
+            <p class="price loading" data-field="price">MEMUAT…</p>
+            <div class="change-row">
+              <span class="change-value loading" data-field="change">MEMUAT…</span>
+              <span class="period">24 JAM</span>
+            </div>
+            <div class="range-grid">
+              <div><span class="range-label">TERTINGGI 24J</span><span class="range-value loading" data-field="high">MEMUAT…</span></div>
+              <div><span class="range-label">TERENDAH 24J</span><span class="range-value loading" data-field="low">MEMUAT…</span></div>
+            </div>
+            <div class="sparkline-box">
+              <canvas class="sparkline" data-coin="solana" role="img" aria-label="Grafik Solana tujuh hari" hidden></canvas>
+              <span class="sparkline-message loading">MEMUAT…</span>
+            </div>
+            <p class="chart-caption">PERGERAKAN 7 HARI · COINGECKO</p>
+            <p class="source-status" data-source-status="solana">Menghubungkan sumber data…</p>
+          </article>
+          <article class="panel index-card" id="card-pax-gold" aria-labelledby="title-pax-gold">
+            <div class="card-heading">
+              <h3 id="title-pax-gold">Emas</h3>
+              <span class="symbol">PAXG / USD</span>
+            </div>
+            <p class="price loading" data-field="price">MEMUAT…</p>
+            <div class="change-row">
+              <span class="change-value loading" data-field="change">MEMUAT…</span>
+              <span class="period">24 JAM</span>
+            </div>
+            <div class="range-grid">
+              <div><span class="range-label">TERTINGGI 24J</span><span class="range-value loading" data-field="high">MEMUAT…</span></div>
+              <div><span class="range-label">TERENDAH 24J</span><span class="range-value loading" data-field="low">MEMUAT…</span></div>
+            </div>
+            <div class="sparkline-box">
+              <canvas class="sparkline" data-coin="pax-gold" role="img" aria-label="Grafik PAXG tujuh hari" hidden></canvas>
+              <span class="sparkline-message loading">MEMUAT…</span>
+            </div>
+            <p class="chart-caption">PROKSI EMAS · PERGERAKAN 7 HARI</p>
+            <p class="source-status" data-source-status="pax-gold">Menghubungkan sumber data…</p>
+          </article>
+          <article class="panel index-card" id="card-forex" aria-labelledby="title-forex">
+            <div class="card-heading">
+              <h3 id="title-forex">Dolar AS</h3>
+              <span class="symbol">USD / IDR</span>
+            </div>
+            <p class="price loading" id="forex-price">MEMUAT…</p>
+            <div class="change-row">
+              <span class="period">Perubahan 24j tidak disediakan API</span>
+            </div>
+            <div class="range-grid">
+              <div><span class="range-label">TERTINGGI 24J</span><span class="range-value neutral">Tidak tersedia</span></div>
+              <div><span class="range-label">TERENDAH 24J</span><span class="range-value neutral">Tidak tersedia</span></div>
+            </div>
+            <div class="forex-note">
+              <span>per USD</span>
+              <small>KURS REFERENSI</small>
+            </div>
+            <p class="chart-caption">PEMBARUAN MENGIKUTI PENYEDIA KURS</p>
+            <p class="source-status" id="forex-status">Menghubungkan sumber data…</p>
+          </article>
+        </div>
+        <div class="detail-grid">
+          <section class="panel" aria-labelledby="overview-title">
+            <div class="panel-heading">
+              <h3 id="overview-title">Ringkasan Pasar</h3>
+              <span class="panel-tag">GLOBAL / CRYPTO</span>
+            </div>
+            <div class="overview-layout">
+              <div class="global-block">
+                <div class="metric-row">
+                  <span class="metric-label">Dominasi BTC</span>
+                  <strong class="metric-value loading" id="btc-dominance">MEMUAT…</strong>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">Kapitalisasi pasar crypto</span>
+                  <strong class="metric-value loading" id="market-cap">MEMUAT…</strong>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">Volume global 24 jam</span>
+                  <strong class="metric-value loading" id="global-volume">MEMUAT…</strong>
+                </div>
+                <p class="source-status" id="global-status">Menghubungkan sumber data…</p>
+              </div>
+              <div class="fear-block">
+                <h4 class="fear-heading">Indeks Fear &amp; Greed</h4>
+                <div class="fear-reading">
+                  <strong id="fear-value" class="loading">MEMUAT…</strong>
+                  <span class="fear-denominator" id="fear-denominator" hidden>/ 100</span>
+                </div>
+                <span id="fear-classification" class="loading">MEMUAT…</span>
+                <div class="fear-meter" id="fear-meter" role="meter" aria-label="Indeks Fear &amp; Greed" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Menunggu data">
+                  <span id="fear-marker" hidden></span>
+                </div>
+                <div class="meter-labels"><span>Ketakutan</span><span>Keserakahan</span></div>
+                <p class="source-status" id="fear-status">Menghubungkan sumber data…</p>
+              </div>
+            </div>
+          </section>
+          <section class="panel" aria-labelledby="zone-title">
+            <div class="panel-heading">
+              <h3 id="zone-title">Status Zona BTC</h3>
+              <span class="panel-tag">FASE 1</span>
+            </div>
+            <div class="zone-body">
+              <div class="zone-prices">
+                <div>
+                  <span class="micro-label">BTC saat ini</span>
+                  <strong class="zone-price loading" id="zone-price">MEMUAT…</strong>
+                </div>
+                <div>
+                  <span class="micro-label">Garis harga masuk</span>
+                  <strong class="zone-price entry-price" id="entry-price">$60.000,00</strong>
+                </div>
+              </div>
+              <div class="zone-result">
+                <strong class="loading" id="zone-difference">MEMUAT…</strong>
+                <span class="zone-result-caption">dari harga masuk</span>
+                <span class="loading" id="zone-label">MEMUAT…</span>
+              </div>
+              <p class="zone-note">Acuan harga tetap. Portofolio penuh tiba di fase berikutnya.</p>
+              <p class="source-status" id="zone-status">Menghubungkan sumber data…</p>
+            </div>
+          </section>
+        </div>
+      </section>
+<section id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" tabindex="0" hidden>
+  <div class="panel chart-panel">
+    <div class="chart-toolbar">
+      <label for="chart-coin">Koin</label>
+      <select id="chart-coin">
+        <option value="bitcoin">Bitcoin</option>
+        <option value="ethereum">Ethereum</option>
+        <option value="solana">Solana</option>
+        <option value="pax-gold">PAX Gold</option>
+        <optgroup id="chart-coin-watch" label="Dari Watchlist"></optgroup>
+      </select>
+
+      <div class="chart-ranges" role="group" aria-label="Rentang grafik">
+        <button type="button" class="range-btn" data-days="1" aria-pressed="false">1 hari</button>
+        <button type="button" class="range-btn active" data-days="7" aria-pressed="true">7 hari</button>
+        <button type="button" class="range-btn" data-days="30" aria-pressed="false">30 hari</button>
+        <button type="button" class="range-btn" data-days="90" aria-pressed="false">90 hari</button>
+      </div>
+
+      <button type="button" id="chart-refresh">Muat ulang</button>
+    </div>
+
+    <div id="chart-stats" class="chart-stats" aria-live="polite">
+      <span>O —</span>
+      <span>H —</span>
+      <span>L —</span>
+      <span>C —</span>
+      <span>Rentang —</span>
+    </div>
+
+    <canvas id="ohlc-canvas" role="img" aria-label="Grafik candlestick harga dalam dolar AS">
+      Grafik candlestick memerlukan dukungan canvas.
+    </canvas>
+
+    <p class="chart-legend">MA 7 oranye — MA 25 abu — garis putus-putus: harga masuk (khusus BTC)</p>
+    <p id="chart-status" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="panel-watch" role="tabpanel" aria-labelledby="tab-watch" tabindex="0" hidden>
+  <div class="panel watch-panel">
+    <div class="watch-toolbar">
+      <label for="watch-add-select">Tambah koin</label>
+      <select id="watch-add-select">
+        <option value="bitcoin">Bitcoin</option>
+        <option value="ethereum">Ethereum</option>
+        <option value="solana">Solana</option>
+        <option value="pax-gold">PAX Gold</option>
+        <option value="binancecoin">BNB</option>
+        <option value="ripple">XRP</option>
+        <option value="cardano">Cardano</option>
+        <option value="dogecoin">Dogecoin</option>
+        <option value="avalanche-2">Avalanche</option>
+        <option value="chainlink">Chainlink</option>
+        <option value="polkadot">Polkadot</option>
+        <option value="polygon-ecosystem-token">Polygon</option>
+        <option value="litecoin">Litecoin</option>
+        <option value="near">NEAR Protocol</option>
+        <option value="uniswap">Uniswap</option>
+        <option value="cosmos">Cosmos</option>
+        <option value="aptos">Aptos</option>
+        <option value="arbitrum">Arbitrum</option>
+        <option value="sui">Sui</option>
+        <option value="pepe">Pepe</option>
+      </select>
+      <button type="button" id="watch-add">Tambah</button>
+    </div>
+
+    <div class="watch-scroll">
+      <div id="watch-list" aria-label="Daftar koin pantauan"></div>
+    </div>
+    <p id="watch-empty" hidden>Watchlist kosong. Tambahkan koin pertama Anda.</p>
+    <p id="watch-status" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="panel-folio" role="tabpanel" aria-labelledby="tab-folio" tabindex="0" hidden>
+  <div class="panel">
+    <h2>Posisi Saya</h2>
+    <form id="folio-form" class="folio-form" novalidate>
+      <label>
+        Koin
+        <select id="folio-coin">
+          <option value="bitcoin">Bitcoin (BTC)</option>
+          <option value="ethereum">Ethereum (ETH)</option>
+          <option value="solana">Solana (SOL)</option>
+          <option value="pax-gold">PAX Gold (PAXG)</option>
+          <option value="binancecoin">BNB (BNB)</option>
+          <option value="dogecoin">Dogecoin (DOGE)</option>
+          <option value="ripple">XRP (XRP)</option>
+          <option value="cardano">Cardano (ADA)</option>
+        </select>
+      </label>
+      <label>
+        Jumlah koin
+        <input id="folio-amount" type="number" min="0" step="any"
+               inputmode="decimal" placeholder="Jumlah koin" required>
+      </label>
+      <label>
+        Harga masuk (USD)
+        <input id="folio-entry" type="number" min="0" step="any"
+               inputmode="decimal" placeholder="Harga masuk (USD)" required>
+      </label>
+      <button id="folio-add" type="submit">Tambah Posisi</button>
+    </form>
+    <div id="folio-list"></div>
+    <p id="folio-empty" hidden>Belum ada posisi. Tambahkan koin melalui formulir di atas.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Ringkasan Portofolio</h2>
+    <div class="summary-grid">
+      <div><span>Total Modal (USD)</span><strong id="folio-total-modal">—</strong></div>
+      <div><span>Nilai Sekarang (USD)</span><strong id="folio-total-nilai">—</strong></div>
+      <div>
+        <span>Total P/L (USD + %)</span>
+        <strong id="folio-total-pl">—</strong>
+        <small id="folio-total-pl-pct">—</small>
+      </div>
+      <div><span>Total P/L (Rp)</span><strong id="folio-total-idr">—</strong></div>
+    </div>
+    <p id="folio-quantity-note" class="terminal-note" hidden>Isi jumlah koin untuk nilai dolar/rupiah penuh.</p>
+    <p id="folio-rate-info" class="terminal-note">Kurs belum dimuat.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Zona BTC Saya</h2>
+    <div id="folio-zone">Menunggu harga BTC…</div>
+  </div>
+
+  <div class="panel">
+    <h2>Koleksi Free Mint &amp; NFT</h2>
+    <div class="collect-list">
+      <div>
+        <h3>Token</h3>
+        <ul>
+          <li>SAFU 969.697</li>
+          <li>MAOAI 1.000.000</li>
+          <li>MOCHI 21.000.000</li>
+          <li>PXIO 6.150 (tertambang)</li>
+          <li>IAO 11.250</li>
+          <li>GOOSE 57.500.000</li>
+          <li>AONE 6.000 (terkunci di kartu)</li>
+        </ul>
+      </div>
+      <div>
+        <h3>NFT</h3>
+        <ul>
+          <li>Agent Cards #6298</li>
+          <li>PixoFun #13765</li>
+          <li>Balajis OG #515</li>
+          <li>AGENTONE #1371/#1372</li>
+          <li>AgentsEstates #4823</li>
+          <li>CodexNFT #431</li>
+        </ul>
+      </div>
+    </div>
+    <p class="terminal-note">Nilai pasar sebagian besar aset ini sangat kecil/tidak likuid — ditampilkan sebagai catatan koleksi, bukan nilai portofolio.</p>
+  </div>
+
+  <p id="folio-status" role="status" aria-live="polite"></p>
+</section>
+
+<section id="panel-screen" role="tabpanel" aria-labelledby="tab-screen" tabindex="0" hidden>
+  <div class="panel">
+    <h2>Top Movers</h2>
+    <p class="terminal-note">Berdasarkan perubahan 24 jam dari 100 koin pada screener.</p>
+    <div class="movers-grid">
+      <div id="movers-up">
+        <h3>NAIK TERBESAR 24J</h3>
+        <div class="mover-list"></div>
+      </div>
+      <div id="movers-down">
+        <h3>TURUN TERBESAR 24J</h3>
+        <div class="mover-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Screener</h2>
+    <div class="screen-tools">
+      <label class="terminal-sr-only" for="screen-search">Saring koin berdasarkan nama atau simbol</label>
+      <input id="screen-search" type="search" placeholder="Saring koin… (nama/simbol)" autocomplete="off">
+      <button id="screen-refresh" type="button">Muat ulang</button>
+      <span id="screen-count" role="status">Menampilkan 0 dari 100</span>
+    </div>
+
+    <div class="screen-table-wrap" role="region" aria-label="Tabel screener koin" tabindex="0">
+      <table id="screen-table">
+        <thead>
+          <tr>
+            <th scope="col" data-sort="market_cap_rank" aria-sort="ascending"><button type="button">#</button></th>
+            <th scope="col" data-sort="name" aria-sort="none"><button type="button">Koin</button></th>
+            <th scope="col" data-sort="current_price" aria-sort="none"><button type="button">Harga</button></th>
+            <th scope="col" data-sort="price_change_percentage_1h_in_currency" aria-sort="none"><button type="button">1J %</button></th>
+            <th scope="col" data-sort="price_change_percentage_24h_in_currency" aria-sort="none"><button type="button">24J %</button></th>
+            <th scope="col" data-sort="price_change_percentage_7d_in_currency" aria-sort="none"><button type="button">7H %</button></th>
+            <th scope="col" data-sort="total_volume" aria-sort="none"><button type="button">Volume 24J</button></th>
+            <th scope="col" data-sort="market_cap" aria-sort="none"><button type="button">Kap. Pasar</button></th>
+          </tr>
+        </thead>
+        <tbody id="screen-body"></tbody>
+      </table>
+    </div>
+    <p id="screen-status" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="panel-news" role="tabpanel" aria-labelledby="tab-news" tabindex="0" hidden>
+  <div class="panel news-panel">
+    <h2>Sentimen Pasar</h2>
+    <div id="sentiment-box" class="sentiment-grid" aria-busy="false">
+      <div class="sentiment-card">
+        <h3>Indeks Fear &amp; Greed</h3>
+        <strong class="sentiment-number">—</strong>
+        <p>Belum dimuat</p>
+        <div class="fng-meter"><span style="width:0%"></span></div>
+      </div>
+      <div class="sentiment-card">
+        <h3>Dominasi BTC</h3>
+        <strong class="sentiment-number">—</strong>
+        <p>Pangsa kapitalisasi pasar</p>
+      </div>
+      <div class="sentiment-card">
+        <h3>Zona BTC</h3>
+        <strong class="sentiment-number">—</strong>
+        <p>Harga dibandingkan harga entri</p>
+      </div>
+    </div>
+    <p id="sentiment-status" class="news-status" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="panel news-panel">
+    <h2>Kalender Katalis</h2>
+    <p class="news-note">Jadwal acuan dalam WIB; dapat berubah.</p>
+    <div id="cal-list" role="list" aria-label="Kalender katalis"></div>
+  </div>
+
+  <div class="panel news-panel">
+    <h2>Berita Terbaru</h2>
+    <div id="news-list" aria-busy="false"></div>
+    <p id="news-status" class="news-status" role="status" aria-live="polite"></p>
+    <div id="news-fallback" class="news-fallback" hidden>
+      <a href="https://www.coindesk.com/" target="_blank" rel="noopener">CoinDesk</a>
+      <a href="https://cointelegraph.com/" target="_blank" rel="noopener">Cointelegraph</a>
+      <a href="https://decrypt.co/" target="_blank" rel="noopener">Decrypt</a>
+      <a href="https://www.theblock.co/" target="_blank" rel="noopener">The Block</a>
+      <a href="https://bitcoinmagazine.com/" target="_blank" rel="noopener">Bitcoin Magazine</a>
+    </div>
+  </div>
+</section>
+
+<section id="panel-about" role="tabpanel" aria-labelledby="tab-about" tabindex="0" hidden>
+  <div class="about-grid">
+    <article class="panel">
+      <h2>Tentang SipHeidi Terminal</h2>
+      <p>Terminal pasar personal ala Bloomberg untuk Saiful Bahri — memantau crypto, emas, kurs, portofolio pribadi, dan katalis pasar dalam satu layar.</p>
+
+      <h3>Yang sudah bisa dilakukan</h3>
+      <ul class="about-checklist">
+        <li>✓ Dashboard live</li>
+        <li>✓ Grafik candlestick + MA</li>
+        <li>✓ Watchlist persisten</li>
+        <li>✓ Screener 100 koin + Top Movers</li>
+        <li>✓ Portofolio P/L live USD/Rp</li>
+        <li>✓ Berita + Sentimen + Kalender Katalis</li>
+        <li>✓ Pintasan keyboard</li>
+      </ul>
+    </article>
+
+    <article class="panel">
+      <h2>Sumber Data</h2>
+      <ul>
+        <li>CoinGecko</li>
+        <li>Alternative.me (Fear &amp; Greed)</li>
+        <li>ExchangeRate API</li>
+        <li>RSS CoinDesk via rss2json</li>
+      </ul>
+      <p>Semua sumber data menggunakan layanan publik gratis.</p>
+    </article>
+
+    <article class="panel">
+      <h2>Disclaimer</h2>
+      <p>Informasi di terminal ini bukan saran finansial. Harga dapat terlambat. Posisi portofolio hanya tersimpan di perangkat pengguna.</p>
+    </article>
+  </div>
+
+  <p class="about-version">SipHeidi Terminal v1.0 · 7 Desember 2026 · Kode ditulis GPT-6.1 Sol (Xingchi) lewat Codex, dirakit &amp; diuji oleh Muse.</p>
+</section>
+    </main>
+    <footer class="site-footer">
+      <div>
+        <p><span class="footer-accent">SUMBER</span> · <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">CoinGecko</a> · <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer">Alternative.me</a> · <a href="https://www.exchangerate-api.com/" target="_blank" rel="noopener noreferrer">ExchangeRate</a></p>
+        <p>Harga emas memakai token PAXG sebagai proksi spot.</p>
+      </div>
+      <div class="footer-right">
+        <p>Bukan saran finansial. Harga dari API publik dapat terlambat.</p>
+        <p>Pemeriksaan otomatis setiap 60 detik saat halaman terlihat.</p>
+      </div>
+    </footer>
+    <p class="sr-only" id="refresh-announcement" role="status" aria-live="polite"></p>
+    <noscript><p>Aktifkan JavaScript untuk memuat data pasar dan menggunakan tab terminal.</p></noscript>
+  </div>
+  <script>
+    "use strict";
+
+    // Cache hanya berada dalam ingatan; setiap sumber memiliki siklus sendiri.
+    const CACHE_TTL = 60_000;
+    const REQUEST_TIMEOUT = 18_000;
+    const ENTRY_PRICE = 60_000;
+    const ERROR_MESSAGE = "DATA TIDAK TERSEDIA — periksa koneksi, lalu Segarkan.";
+    const COINS = ["bitcoin", "ethereum", "solana", "pax-gold"];
+    const API = {
+      crypto: "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana,pax-gold&sparkline=true&price_change_percentage=24h",
+      global: "https://api.coingecko.com/api/v3/global",
+      fear: "https://api.alternative.me/fng/?limit=1",
+      forex: "https://api.exchangerate-api.com/v4/latest/USD"
+    };
+    const sources = Object.fromEntries(
+      Object.keys(API).map(key => [key, {
+        data: null, fetchedAt: 0, error: false, pending: null
+      }])
+    );
+    const coinData = new Map();
+    const coinErrors = new Set();
+    let refreshTask = null;
+    let queuedForce = false;
+    let resizeFrame = 0;
+    const $ = id => document.getElementById(id);
+    const number = new Intl.NumberFormat("id-ID", {
+      minimumFractionDigits: 2, maximumFractionDigits: 2
+    });
+    const integer = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
+    const smallPrice = new Intl.NumberFormat("id-ID", {
+      minimumFractionDigits: 2, maximumFractionDigits: 8
+    });
+    const timeFormat = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit",
+      second: "2-digit", hourCycle: "h23"
+    });
+    const dateFormat = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta", day: "2-digit", month: "short",
+      year: "numeric", hour: "2-digit", minute: "2-digit",
+      second: "2-digit", hourCycle: "h23"
+    });
+    const classifications = {
+      "Extreme Fear": "Ketakutan Ekstrem",
+      "Fear": "Ketakutan",
+      "Neutral": "Netral",
+      "Greed": "Keserakahan",
+      "Extreme Greed": "Keserakahan Ekstrem"
+    };
+
+    function valid(value) {
+      return typeof value === "number" && Number.isFinite(value);
+    }
+
+    function usd(value) {
+      if (!valid(value)) return "Tidak tersedia";
+      return "$" + (Math.abs(value) >= 1 ? number : smallPrice).format(value);
+    }
+
+    function percent(value) {
+      if (!valid(value)) return "Tidak tersedia";
+      const rounded = Math.round(Math.abs(value) * 100) / 100;
+      const sign = rounded === 0 ? "" : value > 0 ? "+" : "−";
+      return sign + number.format(rounded) + "%";
+    }
+
+    function compactUSD(value) {
+      if (!valid(value)) return "Tidak tersedia";
+      const scales = [[1e12, "T"], [1e9, "B"], [1e6, "M"]];
+      const scale = scales.find(([threshold]) => Math.abs(value) >= threshold);
+      return scale ? "$" + number.format(value / scale[0]) + " " + scale[1] : usd(value);
+    }
+
+    function stamp(value) {
+      return dateFormat.format(new Date(value)) + " WIB";
+    }
+
+    function tone(value) {
+      return value > 0 ? "positive" : value < 0 ? "negative" : "neutral";
+    }
+
+    function setValue(element, text, color = "") {
+      element.textContent = text;
+      element.classList.remove("loading", "unavailable", "positive", "negative", "neutral");
+      if (color) element.classList.add(color);
+    }
+
+    function missing(element) {
+      setValue(element, "Tidak tersedia", "unavailable");
+    }
+
+    function setStatus(element, failed, receivedAt, providerAt = null) {
+      element.dataset.error = String(failed);
+      const details = [];
+      if (failed) details.push(ERROR_MESSAGE);
+      if (providerAt) details.push("Waktu sumber: " + stamp(providerAt));
+      if (receivedAt) {
+        details.push((failed ? "Data terakhir: " : "Diterima: ") + stamp(receivedAt));
+      }
+      element.textContent = details.join(" · ") || "Menunggu sumber data…";
+    }
+
+    function updateClock() {
+      const now = new Date();
+      $("live-clock").textContent = timeFormat.format(now) + " WIB";
+      $("live-clock").dateTime = now.toISOString();
+    }
+
+const chartState = { coin: "bitcoin", days: 7, cache: new Map(), siap: false };
+
+function formatHargaFase2(value, ringkas = false) {
+  if (!Number.isFinite(value)) return "—";
+  return "$" + new Intl.NumberFormat("id-ID", {
+    notation: ringkas ? "compact" : "standard",
+    maximumFractionDigits: ringkas ? 2 : (Math.abs(value) < 1 ? 8 : 2)
+  }).format(value);
+}
+
+function sinkronOpsiChartWatch() {
+  const group = document.getElementById("chart-coin-watch");
+  const select = document.getElementById("chart-coin");
+  if (!group || !select) return;
+
+  const ids = typeof muatWatch === "function" ? muatWatch() : [];
+  const dasar = new Set(
+    Array.from(select.children)
+      .filter(node => node.tagName === "OPTION")
+      .map(option => option.value)
+  );
+  const pilihan = new Map(
+    Array.from(document.querySelectorAll("#watch-add-select option"))
+      .map(option => [option.value, option.textContent])
+  );
+
+  group.replaceChildren();
+  // Pertahankan opsi koin grafik yang sedang dibuka meski dihapus dari watchlist.
+  for (const id of new Set([...ids, chartState.coin])) {
+    if (dasar.has(id)) continue;
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = pilihan.get(id) || id;
+    group.append(option);
+  }
+  select.value = chartState.coin;
+}
+
+async function muatChart(force = false) {
+  const { coin, days } = chartState;
+  const key = coin + ":" + days;
+  let entry = chartState.cache.get(key);
+  if (!entry) {
+    entry = { data: null, fetchedAt: 0, pending: null, error: false };
+    chartState.cache.set(key, entry);
+  }
+
+  const aktif = () => chartState.coin === coin && chartState.days === days;
+  const status = document.getElementById("chart-status");
+
+  if (entry.pending) {
+    if (aktif()) {
+      status.textContent = "MEMUAT…";
+      gambarChart();
+    }
+    return entry.pending;
+  }
+
+  if (!force && entry.data && Date.now() - entry.fetchedAt < CACHE_TTL) {
+    entry.error = false;
+    if (aktif()) {
+      status.textContent = "";
+      gambarChart();
+    }
+    return;
+  }
+
+  entry.error = false;
+  if (aktif()) status.textContent = "MEMUAT…";
+
+  entry.pending = (async () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+    try {
+      const response = await fetch(
+        `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(coin)}/ohlc?vs_currency=usd&days=${days}`,
+        {
+          signal: controller.signal,
+          cache: "no-store",
+          headers: { Accept: "application/json" }
+        }
+      );
+      if (!response.ok) throw new Error("HTTP " + response.status);
+
+      const payload = await response.json();
+      if (!Array.isArray(payload) || payload.length === 0 ||
+          !payload.every(row =>
+            Array.isArray(row) && row.length === 5 &&
+            row.every(value => typeof value === "number" && Number.isFinite(value)) &&
+            row[0] >= 0 &&
+            row.slice(1).every(value => value > 0) &&
+            row[2] >= Math.max(row[1], row[3], row[4]) &&
+            row[3] <= Math.min(row[1], row[4])
+          )) {
+        throw new Error("OHLC tidak valid");
+      }
+
+      const rows = payload.slice().sort((a, b) => a[0] - b[0]);
+      if (rows.some((row, index) => index > 0 && row[0] === rows[index - 1][0])) {
+        throw new Error("Waktu OHLC berulang");
+      }
+
+      entry.data = rows;
+      entry.fetchedAt = Date.now();
+      entry.error = false;
+      if (aktif()) status.textContent = "";
+    } catch (error) {
+      entry.error = true;
+      if (aktif()) status.textContent = ERROR_MESSAGE;
+    } finally {
+      clearTimeout(timeout);
+      entry.pending = null;
+      if (aktif()) gambarChart();
+    }
+  })();
+
+  if (aktif()) gambarChart();
+  return entry.pending;
+}
+
+function hitungMA(closes, periode) {
+  if (!Number.isInteger(periode) || periode < 1) {
+    throw new RangeError("Periode MA harus bilangan bulat positif");
+  }
+  let jumlah = 0;
+  return closes.map((value, index) => {
+    jumlah += value;
+    if (index >= periode) jumlah -= closes[index - periode];
+    return index >= periode - 1 ? jumlah / periode : null;
+  });
+}
+
+function gambarChart() {
+  const canvas = document.getElementById("ohlc-canvas");
+  const stats = document.getElementById("chart-stats");
+  if (!canvas || !stats) return;
+
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  const width = rect.width;
+  const height = rect.height;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#0a0a0a";
+  ctx.fillRect(0, 0, width, height);
+  ctx.font = "11px monospace";
+
+  const entry = chartState.cache.get(chartState.coin + ":" + chartState.days);
+  const rows = entry?.data;
+
+  if (entry?.error || !rows?.length) {
+    stats.replaceChildren();
+    for (const label of ["O —", "H —", "L —", "C —", "Rentang —"]) {
+      const span = document.createElement("span");
+      span.textContent = label;
+      stats.append(span);
+    }
+    const message = entry?.error ? ERROR_MESSAGE : "MEMUAT…";
+    ctx.fillStyle = entry?.error ? "#ff4d4d" : "#ff9e2c";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(message, width / 2, height / 2, Math.max(1, width - 24));
+    canvas.setAttribute("aria-label", message);
+    return;
+  }
+
+  const last = rows[rows.length - 1];
+  const change = (last[4] / rows[0][1] - 1) * 100;
+  const formatPersen = value =>
+    (value > 0 ? "+" : "") +
+    value.toLocaleString("id-ID", { maximumFractionDigits: 2 }) + "%";
+
+  stats.replaceChildren();
+  for (const [label, value] of [
+    ["O", last[1]], ["H", last[2]], ["L", last[3]], ["C", last[4]]
+  ]) {
+    const span = document.createElement("span");
+    span.textContent = label + " " + formatHargaFase2(value);
+    stats.append(span);
+  }
+  const perubahan = document.createElement("span");
+  perubahan.className = change >= 0 ? "badge-up" : "badge-down";
+  perubahan.textContent = "Rentang " + formatPersen(change);
+  stats.append(perubahan);
+
+  canvas.setAttribute(
+    "aria-label",
+    `Grafik ${chartState.coin}, ${chartState.days} hari. ` +
+    `Harga penutupan ${formatHargaFase2(last[4])}. Perubahan ${formatPersen(change)}.`
+  );
+
+  let low = Infinity;
+  let high = -Infinity;
+  for (const row of rows) {
+    low = Math.min(low, row[3]);
+    high = Math.max(high, row[2]);
+  }
+  const padding = (high - low || Math.abs(high) || 1) * 0.06;
+  low -= padding;
+  high += padding;
+
+  const plot = {
+    left: 12,
+    top: 22,
+    right: Math.max(24, width - 88),
+    bottom: height - 36
+  };
+  const plotWidth = Math.max(1, plot.right - plot.left);
+  const plotHeight = plot.bottom - plot.top;
+  const step = plotWidth / rows.length;
+  const x = index => plot.left + step * (index + 0.5);
+  const y = price => plot.bottom - (price - low) / (high - low) * plotHeight;
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  for (let index = 0; index < 5; index++) {
+    const price = low + (high - low) * index / 4;
+    const py = y(price);
+    ctx.strokeStyle = "#222";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(plot.left, py);
+    ctx.lineTo(plot.right, py);
+    ctx.stroke();
+    ctx.fillStyle = "#999";
+    ctx.fillText(formatHargaFase2(price, true), plot.right + 8, py);
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(plot.left, plot.top, plotWidth, plotHeight);
+  ctx.clip();
+
+  const bodyWidth = Math.max(0.5, Math.min(12, step * 0.65));
+  rows.forEach((row, index) => {
+    const [, open, candleHigh, candleLow, close] = row;
+    const px = x(index);
+    ctx.strokeStyle = ctx.fillStyle = close >= open ? "#2ecc71" : "#ff4d4d";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px, y(candleHigh));
+    ctx.lineTo(px, y(candleLow));
+    ctx.stroke();
+    ctx.fillRect(
+      px - bodyWidth / 2,
+      Math.min(y(open), y(close)),
+      bodyWidth,
+      Math.max(1, Math.abs(y(open) - y(close)))
+    );
+  });
+
+  const closes = rows.map(row => row[4]);
+  for (const [periode, color] of [[7, "#ff9e2c"], [25, "#9a9a9a"]]) {
+    const values = hitungMA(closes, periode);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    let mulai = false;
+    values.forEach((value, index) => {
+      if (value === null) return;
+      if (!mulai) {
+        ctx.moveTo(x(index), y(value));
+        mulai = true;
+      } else {
+        ctx.lineTo(x(index), y(value));
+      }
+    });
+    ctx.stroke();
+  }
+
+  const tampilMasuk =
+    chartState.coin === "bitcoin" && ENTRY_PRICE >= low && ENTRY_PRICE <= high;
+
+  if (tampilMasuk) {
+    ctx.strokeStyle = "#ff2a6d";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(plot.left, y(ENTRY_PRICE));
+    ctx.lineTo(plot.right, y(ENTRY_PRICE));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+
+  if (tampilMasuk) {
+    const label = "MASUK $" + ENTRY_PRICE.toLocaleString("id-ID");
+    const labelY = Math.max(plot.top + 8, Math.min(plot.bottom - 8, y(ENTRY_PRICE) - 10));
+    ctx.fillStyle = "#0a0a0a";
+    ctx.fillRect(plot.left, labelY - 8, ctx.measureText(label).width + 8, 16);
+    ctx.fillStyle = "#ff2a6d";
+    ctx.textAlign = "left";
+    ctx.fillText(label, plot.left + 4, labelY);
+  }
+
+  const waktu = timestamp => new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    ...(chartState.days === 1 ? { hour: "2-digit", minute: "2-digit" } : {})
+  }).format(new Date(timestamp));
+
+  ctx.fillStyle = "#999";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText(waktu(rows[0][0]), plot.left, height - 14, plotWidth / 2);
+  ctx.textAlign = "right";
+  ctx.fillText(waktu(last[0]), plot.right, height - 14, plotWidth / 2);
+}
+
+function pasangChart() {
+  if (chartState.siap) return;
+
+  sinkronOpsiChartWatch();
+  document.getElementById("chart-coin").addEventListener("change", event => {
+    chartState.coin = event.target.value;
+    void muatChart();
+  });
+
+  document.querySelectorAll("#panel-chart .range-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      chartState.days = Number(button.dataset.days);
+      document.querySelectorAll("#panel-chart .range-btn").forEach(item => {
+        const aktif = Number(item.dataset.days) === chartState.days;
+        item.classList.toggle("active", aktif);
+        item.setAttribute("aria-pressed", String(aktif));
+      });
+      void muatChart();
+    });
+  });
+
+  document.getElementById("chart-refresh").addEventListener("click", () => {
+    void muatChart(true);
+  });
+  window.addEventListener("resize", gambarChart);
+  chartState.siap = true;
+}
+
+const KUNCI_WATCH = "sipterm-watch-v1";
+
+function muatWatch() {
+  const bawaan = ["bitcoin", "ethereum", "solana"];
+  try {
+    const raw = localStorage.getItem(KUNCI_WATCH);
+    if (raw === null) return bawaan;
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list) ||
+        !list.every(id => typeof id === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))) {
+      return bawaan;
+    }
+    return [...new Set(list)];
+  } catch (error) {
+    return bawaan;
+  }
+}
+
+function simpanWatch(list) {
+  try {
+    localStorage.setItem(KUNCI_WATCH, JSON.stringify([...new Set(list)]));
+    if (typeof sinkronOpsiChartWatch === "function") sinkronOpsiChartWatch();
+    return true;
+  } catch (error) {
+    const status = document.getElementById("watch-status");
+    if (status) status.textContent = "Watchlist tidak dapat disimpan di perangkat ini.";
+    return false;
+  }
+}
+
+let watchState = { data: null, fetchedAt: 0, siap: false };
+const watchPending = new Map();
+let watchCacheKey = "";
+let watchRenderId = 0;
+
+function gambarBarisWatch(ids, data) {
+  const container = document.getElementById("watch-list");
+  const byId = new Map(data.map(coin => [coin.id, coin]));
+  const fragment = document.createDocumentFragment();
+
+  for (const id of ids) {
+    const coin = byId.get(id);
+    if (!coin) continue;
+
+    const row = document.createElement("div");
+    row.className = "watch-row";
+    row.dataset.coin = id;
+
+    const name = document.createElement("div");
+    name.className = "watch-name";
+    const nama = document.createElement("strong");
+    nama.textContent = coin.name;
+    const symbol = document.createElement("span");
+    symbol.textContent = coin.symbol.toUpperCase();
+    name.append(nama, symbol);
+
+    const price = document.createElement("span");
+    price.className = "watch-price";
+    price.textContent = formatHargaWatch(coin.current_price);
+    price.setAttribute("aria-label", "Harga " + price.textContent);
+
+    function badge(value, periode) {
+      const span = document.createElement("span");
+      span.className = "watch-badge";
+      if (Number.isFinite(value)) {
+        span.classList.add(value >= 0 ? "badge-up" : "badge-down");
+        span.textContent = periode + " " + (value > 0 ? "+" : "") +
+          value.toLocaleString("id-ID", { maximumFractionDigits: 2 }) + "%";
+      } else {
+        span.textContent = periode + " —";
+      }
+      return span;
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "watch-actions";
+    for (const [action, label] of [["grafik", "Grafik"], ["hapus", "Hapus"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset[action] = id;
+      button.textContent = label;
+      button.setAttribute("aria-label", label + " " + coin.name);
+      actions.append(button);
+    }
+
+    row.append(
+      name,
+      price,
+      badge(coin.price_change_percentage_24h_in_currency, "24j"),
+      badge(coin.price_change_percentage_7d_in_currency, "7h"),
+      actions
+    );
+    fragment.append(row);
+  }
+
+  container.replaceChildren(fragment);
+}
+
+function formatHargaWatch(value) {
+  if (typeof formatHargaFase2 === "function") return formatHargaFase2(value);
+  if (!Number.isFinite(value)) return "—";
+  return "$" + value.toLocaleString("id-ID", {
+    maximumFractionDigits: Math.abs(value) < 1 ? 8 : 2
+  });
+}
+
+async function renderWatch(force = false) {
+  const renderId = ++watchRenderId;
+  const ids = muatWatch();
+  const key = ids.join(",");
+  const container = document.getElementById("watch-list");
+  const empty = document.getElementById("watch-empty");
+  const status = document.getElementById("watch-status");
+
+  if (typeof sinkronOpsiChartWatch === "function") sinkronOpsiChartWatch();
+
+  empty.hidden = ids.length > 0;
+  if (!ids.length) {
+    container.replaceChildren();
+    status.textContent = "";
+    return;
+  }
+
+  // Hapus langsung baris koin yang sudah dikeluarkan.
+  const wanted = new Set(ids);
+  for (const row of Array.from(container.children)) {
+    if (!wanted.has(row.dataset.coin)) row.remove();
+  }
+
+  if (!force && watchState.data && watchCacheKey === key &&
+      Date.now() - watchState.fetchedAt < CACHE_TTL) {
+    gambarBarisWatch(ids, watchState.data);
+    status.textContent = "";
+    return;
+  }
+
+  status.textContent = "MEMUAT…";
+
+  let pending = watchPending.get(key);
+  if (!pending) {
+    pending = (async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+      try {
+        const response = await fetch(
+          "https://api.coingecko.com/api/v3/coins/markets" +
+          "?vs_currency=usd&ids=" + encodeURIComponent(key) +
+          "&price_change_percentage=24h,7d",
+          {
+            signal: controller.signal,
+            cache: "no-store",
+            headers: { Accept: "application/json" }
+          }
+        );
+        if (!response.ok) throw new Error("HTTP " + response.status);
+
+        const payload = await response.json();
+        const persenValid = value => value == null ||
+          (typeof value === "number" && Number.isFinite(value));
+
+        if (!Array.isArray(payload) ||
+            !payload.every(coin =>
+              coin && typeof coin.id === "string" &&
+              wanted.has(coin.id) &&
+              typeof coin.name === "string" &&
+              typeof coin.symbol === "string" &&
+              (coin.current_price === null ||
+                (typeof coin.current_price === "number" &&
+                 Number.isFinite(coin.current_price) && coin.current_price >= 0)) &&
+              persenValid(coin.price_change_percentage_24h_in_currency) &&
+              persenValid(coin.price_change_percentage_7d_in_currency)
+            ) ||
+            new Set(payload.map(coin => coin.id)).size !== ids.length ||
+            payload.length !== ids.length) {
+          throw new Error("Data watchlist tidak lengkap atau tidak valid");
+        }
+
+        const urutan = new Map(ids.map((id, index) => [id, index]));
+        return {
+          data: payload.slice().sort((a, b) => urutan.get(a.id) - urutan.get(b.id)),
+          fetchedAt: Date.now()
+        };
+      } finally {
+        clearTimeout(timeout);
+      }
+    })();
+    watchPending.set(key, pending);
+  }
+
+  try {
+    const result = await pending;
+    if (renderId !== watchRenderId || muatWatch().join(",") !== key) return;
+
+    watchState.data = result.data;
+    watchState.fetchedAt = result.fetchedAt;
+    watchCacheKey = key;
+    gambarBarisWatch(ids, result.data);
+    status.textContent = "";
+  } catch (error) {
+    if (renderId === watchRenderId && muatWatch().join(",") === key) {
+      status.textContent = ERROR_MESSAGE;
+    }
+  } finally {
+    if (watchPending.get(key) === pending) watchPending.delete(key);
+  }
+}
+
+function pasangWatch() {
+  if (watchState.siap) return;
+
+  document.getElementById("watch-add").addEventListener("click", () => {
+    const id = document.getElementById("watch-add-select").value;
+    const list = muatWatch();
+    if (!id || list.includes(id)) return;
+    if (simpanWatch([...list, id])) void renderWatch(true);
+  });
+
+  document.getElementById("watch-list").addEventListener("click", event => {
+    const button = event.target.closest("button[data-hapus], button[data-grafik]");
+    if (!button || !event.currentTarget.contains(button)) return;
+
+    if (button.dataset.hapus) {
+      const list = muatWatch().filter(id => id !== button.dataset.hapus);
+      if (simpanWatch(list)) void renderWatch();
+      return;
+    }
+
+    const id = button.dataset.grafik;
+    if (typeof chartState !== "undefined") chartState.coin = id;
+    if (typeof sinkronOpsiChartWatch === "function") sinkronOpsiChartWatch();
+
+    const select = document.getElementById("chart-coin");
+    if (select) {
+      if (!Array.from(select.options).some(option => option.value === id)) {
+        const option = document.createElement("option");
+        option.value = id;
+        option.textContent = id;
+        (document.getElementById("chart-coin-watch") || select).append(option);
+      }
+      select.value = id;
+    }
+
+    document.getElementById("tab-chart")?.click();
+  });
+
+  watchState.siap = true;
+}
+
+let screenState = {
+  data: null,
+  fetchedAt: 0,
+  siap: false,
+  sortKey: "market_cap_rank",
+  sortDir: 1,
+  filter: ""
+};
+
+const SCREEN_URL = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&per_page=100&page=1&price_change_percentage=1h,24h,7d";
+let screenRequest = 0;
+let screenController = null;
+
+function screenAngka(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function screenAman(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  }[char]));
+}
+
+function screenHarga(value) {
+  if (!screenAngka(value)) return "—";
+  return "$" + value.toLocaleString("id-ID", {
+    minimumFractionDigits: value >= 1 ? 2 : 0,
+    maximumFractionDigits: value >= 1 ? 2 : 6
+  });
+}
+
+function screenRingkas(value) {
+  if (!screenAngka(value)) return "—";
+  return "$" + new Intl.NumberFormat("id-ID", {
+    notation: "compact",
+    maximumFractionDigits: 2
+  }).format(value);
+}
+
+function screenPersen(value) {
+  if (!screenAngka(value)) return "—";
+  return (value > 0 ? "+" : "") +
+    value.toLocaleString("id-ID", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }) + "%";
+}
+
+function screenKelas(value) {
+  return screenAngka(value) ? (value > 0 ? "naik" : value < 0 ? "turun" : "") : "";
+}
+
+function screenPerubahan24(coin) {
+  const value = coin.price_change_percentage_24h_in_currency;
+  return screenAngka(value) ? value : coin.price_change_percentage_24h;
+}
+
+async function renderScreen(force = false) {
+  const request = ++screenRequest;
+  const status = document.getElementById("screen-status");
+
+  if (!force && screenState.data && Date.now() - screenState.fetchedAt < CACHE_TTL) {
+    screenController?.abort();
+    gambarScreen();
+    gambarMovers();
+    status.textContent = "";
+    return;
+  }
+
+  screenController?.abort();
+  const controller = new AbortController();
+  screenController = controller;
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+  const refresh = document.getElementById("screen-refresh");
+  refresh.disabled = true;
+  document.getElementById("screen-table").setAttribute("aria-busy", "true");
+  status.textContent = "Memuat 100 koin…";
+
+  try {
+    const response = await fetch(SCREEN_URL, { signal: controller.signal });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const data = await response.json();
+    if (!Array.isArray(data) || !data.length ||
+        !data.every(coin => coin && typeof coin.id === "string")) {
+      throw new Error("Data screener tidak valid");
+    }
+    if (request !== screenRequest) return;
+
+    screenState.data = data.slice(0, 100);
+    screenState.fetchedAt = Date.now();
+    gambarScreen();
+    gambarMovers();
+    status.textContent = "";
+  } catch {
+    if (request !== screenRequest) return;
+    status.textContent = ERROR_MESSAGE;
+  } finally {
+    clearTimeout(timer);
+    if (request === screenRequest) {
+      screenController = null;
+      refresh.disabled = false;
+      document.getElementById("screen-table").setAttribute("aria-busy", "false");
+    } else if (!screenController || screenController === controller) {
+      refresh.disabled = false;
+      document.getElementById("screen-table").setAttribute("aria-busy", "false");
+    }
+  }
+}
+
+function gambarScreen() {
+  const data = screenState.data || [];
+  const filter = screenState.filter.trim().toLocaleLowerCase("id-ID");
+  const rows = data.filter(coin =>
+    String(coin.name ?? "").toLocaleLowerCase("id-ID").includes(filter) ||
+    String(coin.symbol ?? "").toLocaleLowerCase("id-ID").includes(filter)
+  );
+
+  const key = screenState.sortKey;
+  const direction = screenState.sortDir;
+  rows.sort((a, b) => {
+    if (key === "name") {
+      return direction * String(a.name ?? "").localeCompare(
+        String(b.name ?? ""), "id-ID", { sensitivity: "base" }
+      );
+    }
+
+    const left = a[key];
+    const right = b[key];
+    if (!screenAngka(left)) return screenAngka(right) ? 1 : 0;
+    if (!screenAngka(right)) return -1;
+    return direction * (left - right);
+  });
+
+  document.getElementById("screen-body").innerHTML = rows.length
+    ? rows.map(coin => {
+        const changes = [
+          coin.price_change_percentage_1h_in_currency,
+          coin.price_change_percentage_24h_in_currency,
+          coin.price_change_percentage_7d_in_currency
+        ];
+        return `<tr>
+          <td>${screenAngka(coin.market_cap_rank) ? coin.market_cap_rank : "—"}</td>
+          <td><strong>${screenAman(coin.name)}</strong> <small>${screenAman(String(coin.symbol ?? "").toUpperCase())}</small></td>
+          <td>${screenHarga(coin.current_price)}</td>
+          ${changes.map(value => `<td class="${screenKelas(value)}">${screenPersen(value)}</td>`).join("")}
+          <td>${screenRingkas(coin.total_volume)}</td>
+          <td>${screenRingkas(coin.market_cap)}</td>
+        </tr>`;
+      }).join("")
+    : '<tr><td colspan="8">Tidak ada koin yang cocok.</td></tr>';
+
+  document.getElementById("screen-count").textContent =
+    `Menampilkan ${rows.length} dari 100`;
+
+  document.querySelectorAll("#screen-table th[data-sort]").forEach(th => {
+    th.setAttribute("aria-sort", th.dataset.sort === key
+      ? direction === 1 ? "ascending" : "descending"
+      : "none");
+  });
+}
+
+function gambarMovers() {
+  const coins = (screenState.data || [])
+    .filter(coin => screenAngka(screenPerubahan24(coin)))
+    .sort((a, b) => screenPerubahan24(b) - screenPerubahan24(a));
+
+  const tampilkan = (id, list) => {
+    document.querySelector(`#${id} .mover-list`).innerHTML = list.length
+      ? list.map(coin => {
+          const change = screenPerubahan24(coin);
+          return `<div class="mover-row">
+            <strong title="${screenAman(coin.name)}">${screenAman(String(coin.symbol ?? "").toUpperCase())}</strong>
+            <span class="${screenKelas(change)}">${screenPersen(change)}</span>
+            <span>${screenHarga(coin.current_price)}</span>
+          </div>`;
+        }).join("")
+      : '<p class="terminal-note">Data perubahan belum tersedia.</p>';
+  };
+
+  tampilkan("movers-up", coins.slice(0, 5));
+  tampilkan("movers-down", coins.slice().reverse().slice(0, 5));
+}
+
+function pasangScreen() {
+  if (screenState.siap) return;
+  screenState.siap = true;
+
+  document.getElementById("screen-search").addEventListener("input", event => {
+    screenState.filter = event.target.value;
+    gambarScreen();
+  });
+
+  document.querySelector("#screen-table thead").addEventListener("click", event => {
+    const th = event.target.closest("th[data-sort]");
+    if (!th) return;
+    if (screenState.sortKey === th.dataset.sort) {
+      screenState.sortDir *= -1;
+    } else {
+      screenState.sortKey = th.dataset.sort;
+      screenState.sortDir = ["market_cap_rank", "name"].includes(th.dataset.sort) ? 1 : -1;
+    }
+    gambarScreen();
+  });
+
+  document.getElementById("screen-refresh").addEventListener("click", () => {
+    void renderScreen(true);
+  });
+
+  setInterval(() => {
+    if (!document.hidden && !document.getElementById("panel-screen").hidden) {
+      void renderScreen();
+    }
+  }, CACHE_TTL);
+}
+
+const KUNCI_FOLIO = "sipterm-folio-v1";
+
+const FOLIO_KOIN = {
+  bitcoin: ["Bitcoin", "BTC"],
+  ethereum: ["Ethereum", "ETH"],
+  solana: ["Solana", "SOL"],
+  "pax-gold": ["PAX Gold", "PAXG"],
+  binancecoin: ["BNB", "BNB"],
+  dogecoin: ["Dogecoin", "DOGE"],
+  ripple: ["XRP", "XRP"],
+  cardano: ["Cardano", "ADA"]
+};
+
+function folioAngka(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function muatFolio() {
+  const awal = () => [{ coin: "bitcoin", jumlah: 0, hargaMasuk: ENTRY_PRICE }];
+  try {
+    const raw = localStorage.getItem(KUNCI_FOLIO);
+    if (raw === null) return awal();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return awal();
+    if (!parsed.every(item =>
+      item &&
+      Object.hasOwn(FOLIO_KOIN, item.coin) &&
+      folioAngka(item.jumlah) && item.jumlah >= 0 &&
+      folioAngka(item.hargaMasuk) && item.hargaMasuk > 0 &&
+      Number.isFinite(item.jumlah * item.hargaMasuk)
+    )) return awal();
+
+    return parsed.map(({ coin, jumlah, hargaMasuk }) => ({
+      coin, jumlah, hargaMasuk
+    }));
+  } catch {
+    return awal();
+  }
+}
+
+function simpanFolio(list) {
+  try {
+    localStorage.setItem(KUNCI_FOLIO, JSON.stringify(list));
+    return true;
+  } catch {
+    document.getElementById("folio-status").textContent =
+      "Posisi gagal disimpan. Periksa izin atau ruang penyimpanan browser.";
+    return false;
+  }
+}
+
+let folioState = { prices: null, kurs: null, fetchedAt: 0, siap: false };
+let folioPriceKey = "";
+let folioRateAt = 0;
+let folioRateSourceAt = "";
+let folioRequest = 0;
+let folioController = null;
+
+function folioAman(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  }[char]));
+}
+
+function folioFormat(value, digits = 2) {
+  if (!folioAngka(value)) return "—";
+  return value.toLocaleString("id-ID", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits
+  });
+}
+
+function folioUSD(value, signed = false, smart = false) {
+  if (!folioAngka(value)) return "—";
+  const sign = value < 0 ? "−" : signed && value > 0 ? "+" : "";
+  const magnitude = Math.abs(value);
+  return sign + "$" + magnitude.toLocaleString("id-ID", {
+    minimumFractionDigits: smart && magnitude < 1 ? 0 : 2,
+    maximumFractionDigits: smart && magnitude < 1 ? 6 : 2
+  });
+}
+
+function folioPersen(value) {
+  if (!folioAngka(value)) return "—";
+  return (value > 0 ? "+" : "") + folioFormat(value) + "%";
+}
+
+function folioKelas(value) {
+  return folioAngka(value) ? value > 0 ? "naik" : value < 0 ? "turun" : "" : "";
+}
+
+function folioHarga(coin) {
+  const value = folioState.prices?.[coin]?.current_price;
+  return folioAngka(value) && value >= 0 ? value : null;
+}
+
+function folioIsiRingkasan(id, text, value = null) {
+  const element = document.getElementById(id);
+  element.textContent = text;
+  element.classList.remove("naik", "turun");
+  const className = folioKelas(value);
+  if (className) element.classList.add(className);
+}
+
+function gambarFolio(list = muatFolio()) {
+  let modal = 0;
+  let nilai = 0;
+  let lengkap = true;
+
+  document.getElementById("folio-list").innerHTML = list.map((posisi, index) => {
+    const [nama, simbol] = FOLIO_KOIN[posisi.coin];
+    const harga = folioHarga(posisi.coin);
+    const biaya = posisi.jumlah * posisi.hargaMasuk;
+    const nilaiKini = posisi.jumlah === 0 ? 0 :
+      harga === null ? null : posisi.jumlah * harga;
+    const pl = nilaiKini === null ? null : nilaiKini - biaya;
+    const persen = harga === null ? null :
+      (harga / posisi.hargaMasuk - 1) * 100;
+
+    modal += biaya;
+    if (nilaiKini === null || !Number.isFinite(nilaiKini)) lengkap = false;
+    else nilai += nilaiKini;
+
+    return `<article class="folio-row">
+      <div class="folio-row-heading">
+        <h3>${folioAman(nama)} <small>${folioAman(simbol)}</small></h3>
+        <button type="button" data-folio-hapus="${index}"
+          aria-label="Hapus posisi ${folioAman(nama)}">Hapus</button>
+      </div>
+      <dl class="folio-metrics">
+        <div><dt>Jumlah</dt><dd>${posisi.jumlah.toLocaleString("id-ID", { maximumFractionDigits: 20 })}</dd></div>
+        <div><dt>Harga masuk</dt><dd>${folioUSD(posisi.hargaMasuk, false, true)}</dd></div>
+        <div><dt>Harga kini</dt><dd>${folioUSD(harga, false, true)}</dd></div>
+        <div><dt>Nilai kini</dt><dd>${folioUSD(nilaiKini)}</dd></div>
+        <div><dt>P/L USD</dt><dd class="${folioKelas(pl)}">${folioUSD(pl, true)}</dd></div>
+        <div><dt>P/L %</dt><dd class="${folioKelas(persen)}">${folioPersen(persen)}</dd></div>
+      </dl>
+    </article>`;
+  }).join("");
+
+  document.getElementById("folio-empty").hidden = list.length > 0;
+  document.getElementById("folio-quantity-note").hidden =
+    list.length === 0 || !list.every(posisi => posisi.jumlah === 0);
+
+  const totalNilai = lengkap && Number.isFinite(nilai) ? nilai : null;
+  const totalModal = Number.isFinite(modal) ? modal : null;
+  const pl = totalNilai !== null && totalModal !== null
+    ? totalNilai - totalModal : null;
+  const persen = pl !== null && totalModal > 0 ? pl / totalModal * 100 : null;
+  const rupiah = pl !== null && folioAngka(folioState.kurs)
+    ? pl * folioState.kurs : null;
+
+  folioIsiRingkasan("folio-total-modal", folioUSD(totalModal));
+  folioIsiRingkasan("folio-total-nilai", folioUSD(totalNilai));
+  folioIsiRingkasan("folio-total-pl", folioUSD(pl, true), pl);
+  folioIsiRingkasan("folio-total-pl-pct", folioPersen(persen), persen);
+  folioIsiRingkasan("folio-total-idr", folioAngka(rupiah)
+    ? (rupiah < 0 ? "−" : rupiah > 0 ? "+" : "") +
+      "Rp " + folioFormat(Math.abs(rupiah))
+    : "—", rupiah);
+
+  document.getElementById("folio-rate-info").textContent =
+    folioAngka(folioState.kurs)
+      ? `Kurs: 1 USD = Rp ${folioFormat(folioState.kurs)} · ` +
+        (folioRateSourceAt ? `Tanggal kurs: ${folioRateSourceAt} · ` : "") +
+        `Diambil: ${new Date(folioRateAt).toLocaleString("id-ID", {
+          timeZoneName: "short"
+        })}`
+      : "Kurs belum tersedia.";
+
+  const btc = list.find(posisi => posisi.coin === "bitcoin");
+  const entry = btc?.hargaMasuk ?? ENTRY_PRICE;
+  const btcHarga = folioHarga("bitcoin");
+  const selisih = btcHarga === null ? null : (btcHarga / entry - 1) * 100;
+
+  document.getElementById("folio-zone").innerHTML = `
+    <div class="folio-zone-price">${folioUSD(btcHarga, false, true)}</div>
+    <p>Harga masuk: ${folioUSD(entry, false, true)}</p>
+    <p class="${folioKelas(selisih)}">
+      ${selisih === null ? "Harga BTC belum tersedia." :
+        `${folioPersen(selisih)} · ${
+          selisih === 0 ? "Sama dengan harga masuk" :
+          selisih > 0 ? "Di atas harga masuk" : "Di bawah harga masuk"
+        }`}
+    </p>`;
+}
+
+async function renderFolio(force = false) {
+  const request = ++folioRequest;
+  folioController?.abort();
+  folioController = null;
+
+  const list = muatFolio();
+  // BTC selalu disertakan agar Zona BTC tetap bekerja tanpa posisi bitcoin.
+  const ids = [...new Set([...list.map(posisi => posisi.coin), "bitcoin"])].sort().join(",");
+  const status = document.getElementById("folio-status");
+
+  if (!force && folioState.prices && folioPriceKey === ids &&
+      folioAngka(folioState.kurs) &&
+      Date.now() - folioState.fetchedAt < CACHE_TTL) {
+    gambarFolio(list);
+    status.textContent = "";
+    document.getElementById("folio-list").setAttribute("aria-busy", "false");
+    return;
+  }
+
+  gambarFolio(list);
+  status.textContent = "Memuat harga dan kurs…";
+  document.getElementById("folio-list").setAttribute("aria-busy", "true");
+
+  const controller = new AbortController();
+  folioController = controller;
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+
+  const ambilJSON = async url => {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return response.json();
+  };
+
+  try {
+    const [markets, rates] = await Promise.allSettled([
+      ambilJSON(
+        `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${encodeURIComponent(ids)}&price_change_percentage=24h`
+      ),
+      ambilJSON("https://api.exchangerate-api.com/v4/latest/USD")
+    ]);
+    if (request !== folioRequest) return;
+
+    let hargaValid = false;
+    let kursValid = false;
+
+    if (markets.status === "fulfilled" && Array.isArray(markets.value)) {
+      const prices = Object.create(null);
+      for (const coin of markets.value) {
+        if (coin && typeof coin.id === "string" &&
+            folioAngka(coin.current_price) && coin.current_price >= 0) {
+          prices[coin.id] = coin;
+        }
+      }
+      hargaValid = ids.split(",").every(id => Object.hasOwn(prices, id));
+      // Jangan memakai harga lama untuk koin yang hilang dari respons terbaru.
+      folioState.prices = prices;
+      folioPriceKey = ids;
+    }
+
+    if (rates.status === "fulfilled" &&
+        folioAngka(rates.value?.rates?.IDR) && rates.value.rates.IDR > 0) {
+      folioState.kurs = rates.value.rates.IDR;
+      folioRateAt = Date.now();
+      folioRateSourceAt = typeof rates.value.date === "string" ? rates.value.date : "";
+      kursValid = true;
+    }
+
+    if (hargaValid && kursValid) {
+      folioState.fetchedAt = Date.now();
+      status.textContent = "";
+    } else {
+      folioState.fetchedAt = 0;
+      status.textContent = ERROR_MESSAGE +
+        (folioState.prices || folioState.kurs
+          ? " Data yang masih tersedia tetap ditampilkan; perhatikan waktu kurs."
+          : "");
+    }
+
+    gambarFolio(muatFolio());
+  } catch {
+    if (request === folioRequest) {
+      folioState.fetchedAt = 0;
+      status.textContent = ERROR_MESSAGE;
+      gambarFolio(muatFolio());
+    }
+  } finally {
+    clearTimeout(timer);
+    if (request === folioRequest) {
+      folioController = null;
+      document.getElementById("folio-list").setAttribute("aria-busy", "false");
+    }
+  }
+}
+
+function pasangFolio() {
+  if (folioState.siap) return;
+  folioState.siap = true;
+
+  document.getElementById("folio-form").addEventListener("submit", event => {
+    event.preventDefault();
+
+    const status = document.getElementById("folio-status");
+    const coin = document.getElementById("folio-coin").value;
+    const jumlahInput = document.getElementById("folio-amount");
+    const entryInput = document.getElementById("folio-entry");
+    const jumlah = jumlahInput.valueAsNumber;
+    const hargaMasuk = entryInput.valueAsNumber;
+
+    if (!Object.hasOwn(FOLIO_KOIN, coin) ||
+        jumlahInput.value.trim() === "" || entryInput.value.trim() === "" ||
+        !folioAngka(jumlah) || jumlah < 0 ||
+        !folioAngka(hargaMasuk) || hargaMasuk <= 0 ||
+        !Number.isFinite(jumlah * hargaMasuk)) {
+      status.textContent = "Isi jumlah koin ≥ 0 dan harga masuk > 0 dengan angka yang valid.";
+      return;
+    }
+
+    const list = muatFolio();
+    const existing = list.find(posisi => posisi.coin === coin);
+    if (existing) {
+      const totalJumlah = existing.jumlah + jumlah;
+      // Bentuk bobot menghindari perkalian jumlah × harga yang terlalu besar.
+      const rata = totalJumlah > 0
+        ? existing.hargaMasuk * (existing.jumlah / totalJumlah) +
+          hargaMasuk * (jumlah / totalJumlah)
+        : hargaMasuk;
+
+      if (!Number.isFinite(totalJumlah) ||
+          !Number.isFinite(rata) || rata <= 0 ||
+          !Number.isFinite(totalJumlah * rata)) {
+        status.textContent = "Jumlah atau nilai posisi terlalu besar.";
+        return;
+      }
+      existing.jumlah = totalJumlah;
+      existing.hargaMasuk = rata;
+    } else {
+      list.push({ coin, jumlah, hargaMasuk });
+    }
+
+    if (!simpanFolio(list)) return;
+    jumlahInput.value = "";
+    entryInput.value = "";
+    void renderFolio();
+  });
+
+  document.getElementById("folio-list").addEventListener("click", event => {
+    const button = event.target.closest("button[data-folio-hapus]");
+    if (!button) return;
+    const index = Number(button.dataset.folioHapus);
+    const list = muatFolio();
+    if (!Number.isInteger(index) || index < 0 || index >= list.length) return;
+    list.splice(index, 1);
+    if (simpanFolio(list)) void renderFolio();
+  });
+
+  setInterval(() => {
+    if (!document.hidden && !document.getElementById("panel-folio").hidden) {
+      void renderFolio();
+    }
+  }, CACHE_TTL);
+}
+
+let newsState = { items: null, fng: null, global: null, fetchedAt: 0, siap: false };
+
+let newsBtc = null;
+let newsRequest = null;
+let newsCalendarTimer = null;
+
+const KATALIS = [
+  {tanggal: "2026-12-10T02:00:00+07:00", nama: "Keputusan suku bunga The Fed (FOMC)"},
+  {tanggal: "2026-12-10T20:30:00+07:00", nama: "Rilis CPI AS bulan November"},
+  {tanggal: "2026-12-11T00:00:00+07:00", nama: "Hasil final Nonogram Solver (make.fun)"},
+  {tanggal: "2026-12-12T00:00:00+07:00", nama: "Hasil final Thankful (make.fun)"},
+  {tanggal: "2026-12-14T17:00:00+07:00", nama: "Batas akhir entri Token Radar (make.fun)"},
+  {tanggal: "2026-12-16T00:00:00+07:00", nama: "Unlock token VANA"},
+  {tanggal: "2026-12-18T00:00:00+07:00", nama: "Unlock token RE"},
+  {tanggal: "2026-12-24T00:00:00+07:00", nama: "Hasil final Space Game (make.fun)"},
+  {tanggal: "2026-12-28T00:00:00+07:00", nama: "Hasil final Token Radar (make.fun)"},
+  {tanggal: "2026-12-29T00:00:00+07:00", nama: "Hasil final Tiny Checkers (make.fun)"}
+];
+
+function newsNode(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = String(text);
+  return node;
+}
+
+function newsNumber(value) {
+  if (
+    (typeof value !== "number" && typeof value !== "string") ||
+    (typeof value === "string" && !value.trim())
+  ) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+async function newsFetchJSON(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function newsParseDate(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  let normalized = value.trim();
+
+  // rss2json mengembalikan waktu publikasi tanpa zona dalam UTC.
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?$/.test(normalized)) {
+    normalized = normalized.replace(" ", "T") + "Z";
+  }
+
+  const timestamp = Date.parse(normalized);
+  return Number.isFinite(timestamp) ? timestamp : null;
+}
+
+function newsRelativeTime(timestamp) {
+  if (timestamp === null) return "Waktu tidak tersedia";
+  const seconds = Math.floor((Date.now() - timestamp) / 1000);
+  if (seconds < 0) return "Baru diterbitkan";
+  if (seconds < 60) return "Baru saja";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} mnt lalu`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} jam lalu`;
+  return `${Math.floor(seconds / 86400)} hari lalu`;
+}
+
+function newsNormalizeItems(payload) {
+  if (payload?.status !== "ok" || !Array.isArray(payload.items)) {
+    throw new Error("Umpan tidak valid");
+  }
+
+  const items = payload.items.flatMap(item => {
+    if (!item || typeof item.title !== "string" || !item.title.trim()) return [];
+    if (typeof item.link !== "string") return [];
+
+    let url;
+    try {
+      url = new URL(item.link);
+      if (!["https:", "http:"].includes(url.protocol)) return [];
+    } catch {
+      return [];
+    }
+
+    const source = typeof item.source === "string"
+      ? item.source.trim()
+      : typeof item.source?.title === "string"
+        ? item.source.title.trim()
+        : "";
+
+    return [{
+      title: item.title.trim(),
+      link: url.href,
+      pubDate: typeof item.pubDate === "string" ? item.pubDate : "",
+      timestamp: newsParseDate(item.pubDate),
+      source: source || "CoinDesk"
+    }];
+  });
+
+  items.sort((a, b) =>
+    (b.timestamp ?? -Infinity) - (a.timestamp ?? -Infinity)
+  );
+
+  if (!items.length) throw new Error("Umpan kosong");
+  return items.slice(0, 12);
+}
+
+function newsRenderItems() {
+  const list = document.getElementById("news-list");
+  const status = document.getElementById("news-status");
+  const fallback = document.getElementById("news-fallback");
+  list.replaceChildren();
+
+  const available = Boolean(newsState.items?.length);
+  fallback.hidden = available;
+
+  if (!available) {
+    status.textContent =
+      "Umpan berita tidak tersedia — buka langsung dari sumber:";
+    return;
+  }
+
+  for (const item of newsState.items) {
+    const article = newsNode("article", "news-item");
+    const heading = newsNode("h3");
+    const link = newsNode("a", "", item.title);
+    link.href = item.link;
+    link.target = "_blank";
+    link.rel = "noopener";
+    heading.append(link);
+
+    const meta = newsNode("p", "news-meta");
+    meta.append(document.createTextNode(`${item.source} · `));
+
+    if (item.timestamp !== null) {
+      const time = newsNode("time", "", newsRelativeTime(item.timestamp));
+      time.dateTime = new Date(item.timestamp).toISOString();
+      time.title = new Intl.DateTimeFormat("id-ID", {
+        dateStyle: "full",
+        timeStyle: "short",
+        timeZone: "Asia/Jakarta"
+      }).format(item.timestamp) + " WIB";
+      meta.append(time);
+    } else {
+      meta.append(document.createTextNode("Waktu tidak tersedia"));
+    }
+
+    article.append(heading, meta);
+    list.append(article);
+  }
+
+  status.textContent = `${newsState.items.length} berita terbaru · sumber umpan: CoinDesk.`;
+}
+
+function newsRenderSentiment() {
+  const box = document.getElementById("sentiment-box");
+  const failures = [];
+  const numberFormat = new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits: 2
+  });
+  const usdFormat = new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0
+  });
+
+  function card(title, value, detail, failed = false) {
+    const element = newsNode(
+      "div",
+      `sentiment-card${failed ? " sentiment-unavailable" : ""}`
+    );
+    element.append(
+      newsNode("h3", "", title),
+      newsNode("strong", "sentiment-number", value),
+      newsNode("p", "", detail)
+    );
+    return element;
+  }
+
+  let fngCard;
+  if (newsState.fng) {
+    const { value, classification } = newsState.fng;
+    fngCard = card("Indeks Fear & Greed", value, classification);
+    const meter = newsNode("div", "fng-meter");
+    meter.setAttribute("role", "meter");
+    meter.setAttribute("aria-label", "Indeks Fear & Greed");
+    meter.setAttribute("aria-valuemin", "0");
+    meter.setAttribute("aria-valuemax", "100");
+    meter.setAttribute("aria-valuenow", String(value));
+    meter.setAttribute("aria-valuetext", `${value} dari 100: ${classification}`);
+    const fill = newsNode("span");
+    fill.style.width = `${value}%`;
+    meter.append(fill);
+    fngCard.append(meter);
+  } else {
+    failures.push("Fear & Greed");
+    fngCard = card("Indeks Fear & Greed", "—", "Data tidak tersedia", true);
+  }
+
+  let dominanceCard;
+  if (newsState.global !== null) {
+    dominanceCard = card(
+      "Dominasi BTC",
+      `${numberFormat.format(newsState.global)}%`,
+      "Pangsa kapitalisasi pasar"
+    );
+  } else {
+    failures.push("dominasi BTC");
+    dominanceCard = card("Dominasi BTC", "—", "Data tidak tersedia", true);
+  }
+
+  let zoneCard;
+  if (newsBtc !== null && Number.isFinite(ENTRY_PRICE) && ENTRY_PRICE > 0) {
+    const difference = ((newsBtc - ENTRY_PRICE) / ENTRY_PRICE) * 100;
+    const label = difference > 0
+      ? "DI ATAS ENTRI"
+      : difference < 0
+        ? "DI BAWAH ENTRI"
+        : "SETARA ENTRI";
+    zoneCard = card(
+      "Zona BTC",
+      `${difference > 0 ? "+" : ""}${numberFormat.format(difference)}%`,
+      `${label} · BTC ${usdFormat.format(newsBtc)} · Entri ${usdFormat.format(ENTRY_PRICE)}`
+    );
+  } else {
+    failures.push("zona BTC");
+    zoneCard = card("Zona BTC", "—", "Harga atau acuan entri tidak tersedia", true);
+  }
+
+  box.replaceChildren(fngCard, dominanceCard, zoneCard);
+  document.getElementById("sentiment-status").textContent = failures.length
+    ? `Data tidak tersedia: ${failures.join(", ")}.`
+    : "Sumber: Alternative.me dan CoinGecko · Zona BTC dibandingkan harga entri.";
+}
+
+async function renderNews(force = false) {
+  renderKalendar();
+
+  if (newsRequest) return newsRequest;
+
+  if (
+    !force &&
+    newsState.fetchedAt > 0 &&
+    Date.now() - newsState.fetchedAt < CACHE_TTL
+  ) {
+    newsRenderItems();
+    newsRenderSentiment();
+    return;
+  }
+
+  const newsList = document.getElementById("news-list");
+  const sentimentBox = document.getElementById("sentiment-box");
+  newsList.setAttribute("aria-busy", "true");
+  sentimentBox.setAttribute("aria-busy", "true");
+  document.getElementById("news-status").textContent = "Memuat berita…";
+  document.getElementById("sentiment-status").textContent = "Memuat sentimen pasar…";
+
+  newsRequest = (async () => {
+    try {
+      const results = await Promise.allSettled([
+        newsFetchJSON(
+          `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent("https://www.coindesk.com/arc/outboundfeeds/rss/")}`
+        ).then(newsNormalizeItems),
+
+        newsFetchJSON("https://api.alternative.me/fng/?limit=1").then(payload => {
+          const item = payload?.data?.[0];
+          const value = newsNumber(item?.value);
+          if (value === null || value < 0 || value > 100) {
+            throw new Error("Fear & Greed tidak valid");
+          }
+
+          const labels = {
+            "Extreme Fear": "Ketakutan Ekstrem",
+            "Fear": "Ketakutan",
+            "Neutral": "Netral",
+            "Greed": "Keserakahan",
+            "Extreme Greed": "Keserakahan Ekstrem"
+          };
+
+          return {
+            value,
+            classification: labels[item.value_classification] || (
+              value <= 24 ? "Ketakutan Ekstrem" :
+              value <= 44 ? "Ketakutan" :
+              value <= 55 ? "Netral" :
+              value <= 74 ? "Keserakahan" : "Keserakahan Ekstrem"
+            )
+          };
+        }),
+
+        newsFetchJSON("https://api.coingecko.com/api/v3/global").then(payload => {
+          const dominance = newsNumber(payload?.data?.market_cap_percentage?.btc);
+          if (dominance === null || dominance < 0 || dominance > 100) {
+            throw new Error("Dominasi BTC tidak valid");
+          }
+          return dominance;
+        }),
+
+        newsFetchJSON(
+          "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+        ).then(payload => {
+          const price = newsNumber(payload?.bitcoin?.usd);
+          if (price === null || price <= 0) {
+            throw new Error("Harga BTC tidak valid");
+          }
+          return price;
+        })
+      ]);
+
+      const [feed, fng, global, btc] = results;
+      newsState.items = feed.status === "fulfilled" ? feed.value : null;
+      newsState.fng = fng.status === "fulfilled" ? fng.value : null;
+      newsState.global = global.status === "fulfilled" ? global.value : null;
+      newsBtc = btc.status === "fulfilled" ? btc.value : null;
+      newsState.fetchedAt = Date.now();
+
+      newsRenderItems();
+      newsRenderSentiment();
+    } finally {
+      newsList.setAttribute("aria-busy", "false");
+      sentimentBox.setAttribute("aria-busy", "false");
+      newsRequest = null;
+    }
+  })();
+
+  return newsRequest;
+}
+
+function renderKalendar() {
+  const list = document.getElementById("cal-list");
+  if (!list) return;
+
+  const now = Date.now();
+  const dateFormat = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Asia/Jakarta"
+  });
+  const dayFormat = new Intl.DateTimeFormat("id-ID", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Asia/Jakarta"
+  });
+
+  const events = KATALIS.map(event => ({
+    ...event,
+    timestamp: Date.parse(event.tanggal)
+  })).filter(event => Number.isFinite(event.timestamp));
+
+  events.sort((a, b) => {
+    const aPast = a.timestamp <= now;
+    const bPast = b.timestamp <= now;
+    if (aPast !== bPast) return aPast ? 1 : -1;
+    return aPast ? b.timestamp - a.timestamp : a.timestamp - b.timestamp;
+  });
+
+  const fragment = document.createDocumentFragment();
+
+  for (const event of events) {
+    const remaining = event.timestamp - now;
+    const past = remaining <= 0;
+    let countdown;
+
+    if (past) {
+      countdown = "LEWAT";
+    } else if (
+      remaining < 3600000 &&
+      dayFormat.format(event.timestamp) === dayFormat.format(now)
+    ) {
+      countdown = "HARI INI";
+    } else {
+      const totalMinutes = Math.max(1, Math.floor(remaining / 60000));
+      const days = Math.floor(totalMinutes / 1440);
+      const hours = Math.floor((totalMinutes % 1440) / 60);
+      const minutes = totalMinutes % 60;
+      countdown = days > 0
+        ? `dalam ${days} hari ${hours} jam`
+        : `dalam ${hours} jam ${minutes} mnt`;
+    }
+
+    const row = newsNode("div", `cal-row${past ? " cal-past" : ""}`);
+    row.setAttribute("role", "listitem");
+    const date = newsNode("time", "cal-date", `${dateFormat.format(event.timestamp)} WIB`);
+    date.dateTime = event.tanggal;
+    row.append(
+      date,
+      newsNode("span", "cal-name", event.nama),
+      newsNode("span", "cal-countdown", countdown)
+    );
+    fragment.append(row);
+  }
+
+  list.replaceChildren(fragment);
+}
+
+function pasangNews() {
+  if (newsState.siap) return;
+  newsState.siap = true;
+  if (newsCalendarTimer === null) {
+    newsCalendarTimer = setInterval(renderKalendar, 60000);
+  }
+}
+
+function tabAktif() {
+  return document.querySelector('[role="tab"][aria-selected="true"]');
+}
+
+async function segarkanSemua() {
+  const aktif = tabAktif()?.id;
+  const pekerjaan = [];
+
+  // Bungkus setiap tugas agar kegagalan satu sumber tidak menghalangi lainnya.
+  const jalankan = tugas => {
+    pekerjaan.push(Promise.resolve().then(tugas));
+  };
+
+  if (typeof ambilData === "function") {
+    jalankan(() => ambilData(true));
+  }
+
+  switch (aktif) {
+    case "tab-chart":
+      if (typeof muatChart === "function") {
+        jalankan(() => {
+          if (muatChart.length > 0) return muatChart(true);
+
+          // Parameter default juga menghasilkan length === 0.
+          // Kosongkan cache agar jalur tanpa argumen tetap menyegarkan data.
+          if (typeof chartState !== "undefined" && chartState?.cache) {
+            const cache = chartState.cache;
+            if (typeof cache.clear === "function") {
+              cache.clear();
+            } else if (Array.isArray(cache)) {
+              cache.length = 0;
+            } else if (typeof cache === "object") {
+              Object.keys(cache).forEach(key => delete cache[key]);
+            }
+          }
+          return muatChart();
+        });
+      }
+      break;
+    case "tab-watch":
+      if (typeof renderWatch === "function") {
+        jalankan(() => renderWatch(true));
+      }
+      break;
+    case "tab-screen":
+      if (typeof renderScreen === "function") {
+        jalankan(() => renderScreen(true));
+      }
+      break;
+    case "tab-folio":
+      if (typeof renderFolio === "function") {
+        jalankan(() => renderFolio(true));
+      }
+      break;
+    case "tab-news":
+      if (typeof renderNews === "function") {
+        jalankan(() => renderNews(true));
+      }
+      break;
+  }
+
+  const hasil = await Promise.allSettled(pekerjaan);
+  hasil.forEach(item => {
+    if (item.status === "rejected") {
+      console.error("Gagal menyegarkan data:", item.reason);
+    }
+  });
+}
+
+function pasangPintasan() {
+  if (window.__sipHeidiPintasanTerpasang) return;
+  window.__sipHeidiPintasanTerpasang = true;
+
+  const urutan = ["market", "chart", "watch", "folio", "screen", "news", "about"];
+
+  urutan.forEach((nama, indeks) => {
+    const tab = document.getElementById(`tab-${nama}`);
+    if (tab) tab.title = `Tekan ${indeks + 1}`;
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      const aktif = document.activeElement;
+      if (aktif && typeof aktif.blur === "function") aktif.blur();
+      return;
+    }
+
+    if (event.isComposing || event.defaultPrevented || event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      (target.closest("input, textarea, select") ||
+        target.closest('[role="textbox"]') ||
+        target.isContentEditable)
+    ) return;
+
+    if (/^[1-7]$/.test(event.key)) {
+      const tab = document.getElementById(`tab-${urutan[Number(event.key) - 1]}`);
+      if (tab) {
+        event.preventDefault();
+        tab.click();
+      }
+      return;
+    }
+
+    if (event.key.toLowerCase() === "r") {
+      event.preventDefault();
+      void segarkanSemua();
+      return;
+    }
+
+    if (event.key === "/") {
+      const tab = document.getElementById("tab-screen");
+      if (!tab) return;
+
+      event.preventDefault();
+      tab.click();
+      requestAnimationFrame(() => {
+        const panel = document.getElementById("panel-screen");
+        if (panel && !panel.hidden) {
+          document.getElementById("screen-search")?.focus();
+        }
+      });
+    }
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", pasangPintasan, { once: true });
+} else {
+  pasangPintasan();
+}
+
+function activateTab(tab, focus = false) {
+  document.querySelectorAll('[role="tab"]').forEach(item => {
+    const selected = item === tab;
+    item.setAttribute("aria-selected", String(selected));
+    item.tabIndex = selected ? 0 : -1;
+    $(item.getAttribute("aria-controls")).hidden = !selected;
+  });
+  if (focus) tab.focus();
+  if (tab.id === "tab-market") requestAnimationFrame(drawAllSparklines);
+
+  if (tab.id === "tab-chart") {
+    if (!window.__chartPasang) {
+      pasangChart();
+      window.__chartPasang = true;
+    }
+    if (typeof sinkronOpsiChartWatch === "function") sinkronOpsiChartWatch();
+    void muatChart();
+  }
+
+  if (tab.id === "tab-watch") {
+    if (!window.__watchPasang) {
+      pasangWatch();
+      window.__watchPasang = true;
+    }
+    void renderWatch();
+  }
+
+  if (tab.id === "tab-screen") {
+    if (!window.__screenPasang) {
+      pasangScreen();
+      window.__screenPasang = true;
+    }
+    void renderScreen();
+  }
+
+  if (tab.id === "tab-folio") {
+    if (!window.__folioPasang) {
+      pasangFolio();
+      window.__folioPasang = true;
+    }
+    void renderFolio();
+  }
+
+  if (tab.id === "tab-news") {
+    if (!window.__newsPasang) {
+      pasangNews();
+      window.__newsPasang = true;
+    }
+    void renderNews();
+  }
+}
+
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => activateTab(tab));
+      tab.addEventListener("keydown", event => {
+        let next = index;
+        if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+        else if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = tabs.length - 1;
+        else return;
+        event.preventDefault();
+        activateTab(tabs[next], true);
+      });
+    });
+
+    // Une réponse valide ne doit jamais remplacer les données par des valeurs fictives.
+    function validatePayload(key, payload) {
+      if (key === "crypto") {
+        if (!Array.isArray(payload)) throw new Error("Respons aset tidak valid");
+        const coins = payload.filter(coin =>
+          COINS.includes(coin.id) && valid(coin.current_price) && coin.current_price > 0
+        );
+        if (!coins.length) throw new Error("Harga aset tidak tersedia");
+        return coins;
+      }
+      if (key === "global") {
+        const data = payload?.data;
+        const dominance = data?.market_cap_percentage?.btc;
+        const cap = data?.total_market_cap?.usd;
+        const volume = data?.total_volume?.usd;
+        if (![dominance, cap, volume].every(valid) ||
+            dominance < 0 || dominance > 100 || cap <= 0 || volume < 0) {
+          throw new Error("Ringkasan pasar tidak lengkap");
+        }
+        return { dominance, cap, volume };
+      }
+      if (key === "fear") {
+        const row = payload?.data?.[0];
+        const value = row?.value;
+        const score = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+        if (!valid(score) || score < 0 || score > 100 ||
+            typeof row?.value_classification !== "string" || !row.value_classification.trim()) {
+          throw new Error("Indeks sentimen tidak valid");
+        }
+        const timestamp = Number(row.timestamp) * 1000;
+        return {
+          score,
+          classification: classifications[row.value_classification] || row.value_classification,
+          providerAt: valid(timestamp) && timestamp > 0 ? timestamp : null
+        };
+      }
+      const rate = payload?.rates?.IDR;
+      if (!valid(rate) || rate <= 0) throw new Error("Kurs rupiah tidak valid");
+      const timestamp = Number(payload.time_last_updated) * 1000;
+      return {
+        rate,
+        providerAt: valid(timestamp) && timestamp > 0 ? timestamp : null
+      };
+    }
+
+    async function fetchSource(key, force) {
+      const source = sources[key];
+      if (source.pending) return source.pending;
+      if (!force && source.data && Date.now() - source.fetchedAt < CACHE_TTL) return;
+      source.pending = (async () => {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+        try {
+          const response = await fetch(API[key], {
+            signal: controller.signal,
+            cache: "no-store",
+            headers: { Accept: "application/json" }
+          });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const payload = validatePayload(key, await response.json());
+          source.data = payload;
+          source.fetchedAt = Date.now();
+          source.error = false;
+          renderSource(key);
+        } catch (error) {
+          source.error = true;
+          renderSource(key);
+        } finally {
+          clearTimeout(timeout);
+          source.pending = null;
+          updateOverallStatus();
+        }
+      })();
+      return source.pending;
+    }
+
+    async function ambilData(force = false) {
+      if (refreshTask) {
+        if (force) queuedForce = true;
+        return refreshTask;
+      }
+      const button = $("btn-refresh");
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      $("refresh-announcement").textContent = "Memperbarui data pasar.";
+      refreshTask = Promise.allSettled(
+        Object.keys(API).map(key => fetchSource(key, force))
+      );
+      try {
+        await refreshTask;
+      } finally {
+        refreshTask = null;
+        if (queuedForce) {
+          queuedForce = false;
+          await ambilData(true);
+          return;
+        }
+        button.disabled = false;
+        button.setAttribute("aria-busy", "false");
+        updateOverallStatus();
+        $("refresh-announcement").textContent = "Pemeriksaan sumber data selesai.";
+      }
+    }
+
+    function renderSource(key) {
+      if (key === "crypto") renderCrypto();
+      if (key === "global") renderGlobal();
+      if (key === "fear") renderFear();
+      if (key === "forex") renderForex();
+      updateTicker();
+    }
+
+    function renderCrypto() {
+      const source = sources.crypto;
+      const incoming = new Map((source.data || []).map(coin => [coin.id, coin]));
+      COINS.forEach(id => {
+        const fresh = !source.error ? incoming.get(id) : null;
+        if (fresh) {
+          coinData.set(id, { coin: fresh, receivedAt: source.fetchedAt });
+          coinErrors.delete(id);
+        } else {
+          coinErrors.add(id);
+        }
+        const saved = coinData.get(id);
+        const card = $("card-" + id);
+        const field = name => card.querySelector('[data-field="' + name + '"]');
+        if (saved) {
+          const coin = saved.coin;
+          const change = valid(coin.price_change_percentage_24h_in_currency)
+            ? coin.price_change_percentage_24h_in_currency : coin.price_change_percentage_24h;
+          setValue(field("price"), usd(coin.current_price));
+          setValue(field("change"), percent(change), valid(change) ? tone(change) : "neutral");
+          for (const name of ["high", "low"]) {
+            const value = coin[name + "_24h"];
+            if (valid(value)) setValue(field(name), usd(value));
+            else missing(field(name));
+          }
+        } else {
+          ["price", "change", "high", "low"].forEach(name => missing(field(name)));
+        }
+        setStatus(card.querySelector(".source-status"), coinErrors.has(id), saved?.receivedAt);
+      });
+      drawAllSparklines();
+      renderZone();
+    }
+
+    function renderZone() {
+      const saved = coinData.get("bitcoin");
+      if (saved) {
+        const price = saved.coin.current_price;
+        const difference = ((price - ENTRY_PRICE) / ENTRY_PRICE) * 100;
+        setValue($("zone-price"), usd(price));
+        setValue($("zone-difference"), percent(difference), tone(difference));
+        const label = price < ENTRY_PRICE ? "Di bawah harga masuk"
+          : price > ENTRY_PRICE ? "Di atas harga masuk" : "Tepat di harga masuk";
+        setValue($("zone-label"), label, tone(difference));
+      } else {
+        ["zone-price", "zone-difference", "zone-label"].forEach(id => missing($(id)));
+      }
+      setStatus($("zone-status"), coinErrors.has("bitcoin"), saved?.receivedAt);
+    }
+
+    function renderGlobal() {
+      const source = sources.global;
+      if (source.data) {
+        setValue($("btc-dominance"), number.format(source.data.dominance) + "%");
+        setValue($("market-cap"), compactUSD(source.data.cap));
+        setValue($("global-volume"), compactUSD(source.data.volume));
+      } else {
+        ["btc-dominance", "market-cap", "global-volume"].forEach(id => missing($(id)));
+      }
+      setStatus($("global-status"), source.error, source.fetchedAt);
+    }
+
+    function renderFear() {
+      const source = sources.fear;
+      if (source.data) {
+        const { score, classification } = source.data;
+        const color = score < 45 ? "negative" : score > 55 ? "positive" : "neutral";
+        setValue($("fear-value"), integer.format(score), color);
+        setValue($("fear-classification"), classification, color);
+        $("fear-denominator").hidden = false;
+        $("fear-meter").classList.add("has-data");
+        $("fear-meter").setAttribute("aria-valuenow", String(score));
+        $("fear-meter").setAttribute("aria-valuetext", score + " dari 100, " + classification);
+        $("fear-marker").hidden = false;
+        $("fear-marker").style.left = score + "%";
+      } else {
+        missing($("fear-value"));
+        missing($("fear-classification"));
+        $("fear-meter").setAttribute("aria-valuetext", "Data tidak tersedia");
+      }
+      setStatus($("fear-status"), source.error, source.fetchedAt, source.data?.providerAt);
+    }
+
+    function renderForex() {
+      const source = sources.forex;
+      if (source.data) setValue($("forex-price"), "Rp" + number.format(source.data.rate));
+      else missing($("forex-price"));
+      setStatus($("forex-status"), source.error, source.fetchedAt, source.data?.providerAt);
+    }
+
+    function tickerItem(symbol, value, change = null, stale = false, loading = false) {
+      const item = document.createElement("span");
+      item.className = "ticker-item";
+      const label = document.createElement("span");
+      label.className = "ticker-symbol";
+      label.textContent = symbol;
+      const price = document.createElement("span");
+      price.className = "ticker-value" + (loading ? " loading" : "");
+      price.textContent = value + (stale ? " · DATA LAMA" : "");
+      item.append(label, price);
+      if (valid(change)) {
+        const delta = document.createElement("span");
+        delta.className = "ticker-change " + tone(change);
+        delta.textContent = percent(change);
+        item.append(delta);
+      }
+      return item;
+    }
+
+    function updateTicker() {
+      const primary = $("ticker-primary");
+      const labels = ["BTC", "ETH", "SOL", "EMAS (PAXG)"];
+      const fragment = document.createDocumentFragment();
+      COINS.forEach((id, index) => {
+        const saved = coinData.get(id);
+        const change = saved?.coin.price_change_percentage_24h;
+        const failed = sources.crypto.error || coinErrors.has(id);
+        const value = saved ? usd(saved.coin.current_price)
+          : failed ? "DATA TIDAK TERSEDIA" : "MEMUAT…";
+        fragment.append(tickerItem(
+          labels[index], value, change, Boolean(saved && failed), !saved && !failed
+        ));
+      });
+      const forex = sources.forex;
+      fragment.append(tickerItem(
+        "USD/IDR",
+        forex.data ? "Rp" + number.format(forex.data.rate)
+          : forex.error ? "DATA TIDAK TERSEDIA" : "MEMUAT…",
+        null, Boolean(forex.data && forex.error), !forex.data && !forex.error
+      ));
+      const fear = sources.fear;
+      fragment.append(tickerItem(
+        "FEAR & GREED",
+        fear.data ? integer.format(fear.data.score) + " · " + fear.data.classification
+          : fear.error ? "DATA TIDAK TERSEDIA" : "MEMUAT…",
+        null, Boolean(fear.data && fear.error), !fear.data && !fear.error
+      ));
+      primary.replaceChildren(fragment);
+      const oldCopy = $("ticker-track").querySelector('[aria-hidden="true"]');
+      if (oldCopy) oldCopy.remove();
+      const copy = primary.cloneNode(true);
+      copy.removeAttribute("id");
+      copy.setAttribute("aria-hidden", "true");
+      $("ticker-track").append(copy);
+    }
+
+    function updateOverallStatus() {
+      const list = Object.values(sources);
+      const hasData = list.some(source => source.data);
+      const failed = list.some(source => source.error) || coinErrors.size > 0;
+      const allReady = list.every(source => source.data) && !failed;
+      const state = allReady ? "ready" : failed ? (hasData ? "partial" : "error") : "loading";
+      $("connection-status").dataset.state = state;
+      $("connection-text").textContent = {
+        ready: "Sumber terhubung · data publik",
+        partial: "Sebagian data gagal · periksa waktu panel",
+        error: "Sumber data belum tersedia",
+        loading: "Menghubungkan sumber data…"
+      }[state];
+      const timestamps = list.filter(source => source.data).map(source => source.fetchedAt);
+      $("last-updated").textContent = timestamps.length
+        ? "Data per: " + stamp(Math.max(...timestamps)) + " · tiap panel dapat berbeda"
+        : failed ? "Data per: belum tersedia" : "Data per: MEMUAT…";
+    }
+
+    // Koordinat CSS dipisahkan dari resolusi fisik agar grafik tajam pada layar retina.
+    function drawSparkline(canvas, prices) {
+      const values = Array.isArray(prices) ? prices.filter(value => valid(value) && value > 0) : [];
+      const message = canvas.parentElement.querySelector(".sparkline-message");
+      if (values.length < 2) {
+        canvas.hidden = true;
+        message.hidden = false;
+        setValue(message, "Grafik tidak tersedia");
+        return;
+      }
+      message.hidden = true;
+      canvas.hidden = false;
+      const { width, height } = canvas.getBoundingClientRect();
+      if (width <= 0 || height <= 0) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 3);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const context = canvas.getContext("2d");
+      if (!context) {
+        canvas.hidden = true;
+        message.hidden = false;
+        setValue(message, "Grafik tidak didukung");
+        return;
+      }
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, width, height);
+      const minimum = values.reduce((result, value) => Math.min(result, value), Infinity);
+      const maximum = values.reduce((result, value) => Math.max(result, value), -Infinity);
+      const spread = maximum - minimum;
+      const padding = 4;
+      const usable = height - padding * 2;
+      const points = values.map((value, index) => ({
+        x: padding + index / (values.length - 1) * (width - padding * 2),
+        y: spread === 0 ? height / 2 : padding + (maximum - value) / spread * usable
+      }));
+      const rising = values[values.length - 1] >= values[0];
+      const color = rising ? "#2ecc71" : "#ff4d4d";
+      const gradient = context.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, rising ? "rgba(46,204,113,0.17)" : "rgba(255,77,77,0.17)");
+      gradient.addColorStop(1, "rgba(13,13,13,0)");
+      context.beginPath();
+      context.moveTo(points[0].x, height);
+      points.forEach(point => context.lineTo(point.x, point.y));
+      context.lineTo(points[points.length - 1].x, height);
+      context.closePath();
+      context.fillStyle = gradient;
+      context.fill();
+      context.beginPath();
+      points.forEach((point, index) => {
+        if (index === 0) context.moveTo(point.x, point.y);
+        else context.lineTo(point.x, point.y);
+      });
+      context.lineWidth = 1.5;
+      context.lineJoin = "round";
+      context.strokeStyle = color;
+      context.stroke();
+      const last = points[points.length - 1];
+      context.beginPath();
+      context.arc(last.x, last.y, 2, 0, Math.PI * 2);
+      context.fillStyle = color;
+      context.fill();
+      canvas.setAttribute("aria-label",
+        "Grafik " + canvas.dataset.coin + " tujuh hari, " + (rising ? "naik" : "turun") +
+        " dari " + usd(values[0]) + " ke " + usd(values[values.length - 1])
+      );
+    }
+
+    function drawAllSparklines() {
+      if ($("panel-market").hidden) return;
+      document.querySelectorAll(".sparkline").forEach(canvas => {
+        const saved = coinData.get(canvas.dataset.coin);
+        if (saved) {
+          drawSparkline(canvas, saved.coin.sparkline_in_7d?.price);
+        } else if (sources.crypto.error || coinErrors.has(canvas.dataset.coin)) {
+          canvas.hidden = true;
+          const message = canvas.parentElement.querySelector(".sparkline-message");
+          message.hidden = false;
+          setValue(message, "Grafik tidak tersedia");
+        }
+      });
+    }
+
+    $("btn-refresh").addEventListener("click", () => ambilData(true));
+    window.addEventListener("resize", () => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(drawAllSparklines);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        updateClock();
+        ambilData();
+        requestAnimationFrame(drawAllSparklines);
+      }
+    });
+    window.addEventListener("online", () => {
+      if (document.visibilityState === "visible") ambilData();
+    });
+    setInterval(() => {
+      if (document.visibilityState === "visible") ambilData();
+    }, CACHE_TTL);
+    setInterval(updateClock, 1000);
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(drawAllSparklines);
+    }
+    $("entry-price").textContent = usd(ENTRY_PRICE);
+    updateClock();
+    updateTicker();
+    ambilData();
+  </script>
+</body>
+</html>
