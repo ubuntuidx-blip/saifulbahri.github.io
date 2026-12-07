@@ -4104,6 +4104,11 @@ function pasangNews() {
   if (newsCalendarTimer === null) {
     newsCalendarTimer = setInterval(renderKalendar, 60000);
   }
+  setInterval(() => {
+    if (!document.hidden && !document.getElementById("panel-news").hidden) {
+      void renderNews();
+    }
+  }, CACHE_TTL);
 }
 
 function tabAktif() {
