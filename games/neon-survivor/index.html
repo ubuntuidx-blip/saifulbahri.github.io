@@ -320,25 +320,80 @@ function draw(){
     ctx.fillStyle='#ffd23d'; ctx.shadowColor='#ff7a3d'; ctx.shadowBlur=14;
     ctx.beginPath(); ctx.moveTo(13,0); ctx.lineTo(-9,6); ctx.lineTo(-9,-6); ctx.closePath(); ctx.fill(); ctx.restore(); }
 
-  // pemain: ksatria neon
-  if(state!=='over'){ const px=X(player.x),py=Y(player.y),bob=Math.sin(time*7)*2;
-    ctx.save(); ctx.translate(px,py+bob*.4);
-    ctx.fillStyle='rgba(249,240,2,.16)'; ctx.beginPath(); ctx.arc(0,2,30+Math.sin(time*4)*3,0,6.283); ctx.fill();
+  // pemain: ksatria berarmor (jubah, helm bervizor, perisai, pedang)
+  if(state!=='over'){ const px=X(player.x),py=Y(player.y),bob=Math.sin(time*8)*1.6,f=player.face;
+    ctx.save(); ctx.translate(px,py+bob*.35);
+    ctx.fillStyle='rgba(249,240,2,.15)'; ctx.beginPath(); ctx.arc(0,3,31+Math.sin(time*4)*3,0,6.283); ctx.fill();
     if(player.hurtT>0&&Math.floor(time*18)%2===0)ctx.globalAlpha=.45;
-    // badan
-    ctx.fillStyle='#f9f002'; ctx.shadowColor='#f9f002'; ctx.shadowBlur=18;
-    ctx.beginPath(); ctx.arc(0,0,player.r,0,6.283); ctx.fill(); ctx.shadowBlur=0;
-    // helm + jambul magenta
-    ctx.fillStyle='#1a1a30'; ctx.beginPath(); ctx.arc(0,-3,player.r*.86,Math.PI,0); ctx.fill();
-    ctx.fillStyle='#ff2a6d'; ctx.beginPath(); ctx.ellipse(0,-player.r-3,5,10,player.face*.35,0,6.283); ctx.fill();
-    // mata
-    ctx.fillStyle='#111'; ctx.beginPath();
-    ctx.arc(player.face*5-5,-1,2.7,0,6.283); ctx.arc(player.face*5+5,-1,2.7,0,6.283); ctx.fill();
-    // senyum
-    ctx.strokeStyle='#111'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(player.face*4,4,5.5,.1*Math.PI,.9*Math.PI); ctx.stroke();
-    // pedang kecil
-    ctx.save(); ctx.translate(player.face*16,7); ctx.rotate(player.face*(.7+Math.sin(time*7)*.25));
-    ctx.fillStyle='#e8f4ff'; ctx.fillRect(0,-2.2,21,4.4); ctx.fillStyle='#ff2a6d'; ctx.fillRect(-4,-5,4.5,10); ctx.restore();
+    // jubah berkibar di belakang
+    const wave=Math.sin(time*9)*3;
+    let gr=ctx.createLinearGradient(0,-12,0,20);
+    gr.addColorStop(0,'#ff2a6d');gr.addColorStop(1,'#8f1140');
+    ctx.fillStyle=gr;ctx.beginPath();
+    ctx.moveTo(-f*7,-11);
+    ctx.quadraticCurveTo(-f*24,-4+wave,-f*21,13+wave);
+    ctx.quadraticCurveTo(-f*13,9,-f*10,16);
+    ctx.quadraticCurveTo(-f*4,8,-f*3,-8);ctx.closePath();ctx.fill();
+    // sepatu bot melangkah
+    ctx.fillStyle='#23233d';
+    ctx.beginPath();ctx.ellipse(-6,16+Math.max(0,bob),6,3.6,0,0,6.283);ctx.fill();
+    ctx.beginPath();ctx.ellipse(6,16+Math.max(0,-bob),6,3.6,0,0,6.283);ctx.fill();
+    // badan armor gradien + breastplate
+    gr=ctx.createRadialGradient(-5,-7,3,0,2,21);
+    gr.addColorStop(0,'#fffbe0');gr.addColorStop(.45,'#f9f002');gr.addColorStop(1,'#c9b800');
+    ctx.fillStyle=gr;ctx.shadowColor='#f9f002';ctx.shadowBlur=16;
+    ctx.beginPath();ctx.ellipse(0,2,15.5,16.5,0,0,6.283);ctx.fill();ctx.shadowBlur=0;
+    ctx.strokeStyle='rgba(120,95,0,.55)';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.arc(0,1,10.5,.15*Math.PI,.85*Math.PI);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(0,12);ctx.stroke();
+    ctx.fillStyle='#8f1140';ctx.fillRect(-13,9,26,4.6); // sabuk
+    ctx.fillStyle='#ffd23d';ctx.fillRect(-3.4,9.4,6.8,3.8); // gesper
+    // perisai di sisi belakang arah hadap
+    ctx.save();ctx.translate(-f*15,4);ctx.rotate(f*.12);
+    gr=ctx.createLinearGradient(-7,0,7,0);
+    gr.addColorStop(0,'#8f1140');gr.addColorStop(.5,'#ff2a6d');gr.addColorStop(1,'#a8164c');
+    ctx.fillStyle=gr;ctx.strokeStyle='#ffd23d';ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.moveTo(-7.5,-9);ctx.lineTo(7.5,-9);
+    ctx.quadraticCurveTo(7.5,4,0,11);ctx.quadraticCurveTo(-7.5,4,-7.5,-9);ctx.closePath();
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle='#f9f002';ctx.beginPath();
+    ctx.moveTo(0,-6);ctx.lineTo(2,-1.4);ctx.lineTo(6.4,-1.4);ctx.lineTo(3,1.6);ctx.lineTo(4.2,6);
+    ctx.lineTo(0,3.4);ctx.lineTo(-4.2,6);ctx.lineTo(-3,1.6);ctx.lineTo(-6.4,-1.4);ctx.lineTo(-2,-1.4);
+    ctx.closePath();ctx.fill();ctx.restore();
+    // pedang berkilau di tangan depan
+    ctx.save();ctx.translate(f*14,6);ctx.rotate(f*(.55+Math.sin(time*8)*.3));
+    gr=ctx.createLinearGradient(0,-3,0,3);
+    gr.addColorStop(0,'#ffffff');gr.addColorStop(.5,'#bfe3ff');gr.addColorStop(1,'#7fb2dd');
+    ctx.fillStyle=gr;ctx.beginPath();
+    ctx.moveTo(3,-2.6);ctx.lineTo(24,-1.2);ctx.lineTo(28,0);ctx.lineTo(24,1.2);ctx.lineTo(3,2.6);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle='#ffd23d';ctx.fillRect(0,-5.4,3.6,10.8);
+    ctx.fillStyle='#5b3a1e';ctx.fillRect(-6,-2.2,6,4.4);
+    ctx.fillStyle='#ff2a6d';ctx.beginPath();ctx.arc(-7.4,0,2.8,0,6.283);ctx.fill();
+    ctx.restore();
+    // pauldron bahu
+    [-13,13].forEach(dx=>{
+      gr=ctx.createRadialGradient(dx-2,-13,1,dx,-10,8);
+      gr.addColorStop(0,'#e8f4ff');gr.addColorStop(.55,'#93a7c4');gr.addColorStop(1,'#4c5a75');
+      ctx.fillStyle=gr;ctx.beginPath();ctx.arc(dx,-9,7,0,6.283);ctx.fill();
+    });
+    // helm baja: kubah gradien, vizor gelap, mata menyala, jambul bulu
+    ctx.save();ctx.translate(f*2,-13);
+    for(let i=-1;i<=1;i++){ctx.fillStyle=i===0?'#ff2a6d':'#d81e5c';
+      ctx.beginPath();ctx.ellipse(-f*3+i*4.6,-13-Math.abs(i)*-2,3.4,9.5,f*.4+i*.42,0,6.283);ctx.fill();}
+    gr=ctx.createRadialGradient(-4,-6,2,0,0,14);
+    gr.addColorStop(0,'#f4faff');gr.addColorStop(.5,'#aebfd8');gr.addColorStop(1,'#5a6a86');
+    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,12.6,Math.PI*.95,Math.PI*2.05);ctx.fill();
+    ctx.fillRect(-12.6,-1.5,25.2,7);
+    ctx.fillStyle='#ffd23d';ctx.fillRect(-12.6,4.4,25.2,2.4); // lis emas
+    ctx.fillStyle='#10101e';ctx.beginPath();
+    ctx.ellipse(f*2.4,1.6,8.6,3.4,0,0,6.283);ctx.fill(); // celah vizor
+    ctx.fillStyle='#3dffd8';ctx.shadowColor='#3dffd8';ctx.shadowBlur=7;
+    ctx.beginPath();ctx.arc(f*2.4-3.6,1.6,1.9,0,6.283);ctx.arc(f*2.4+3.6,1.6,1.9,0,6.283);ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.strokeStyle='rgba(40,50,75,.7)';ctx.lineWidth=1.4;
+    [-6,0,6].forEach(dx=>{ctx.beginPath();ctx.moveTo(dx,-11);ctx.quadraticCurveTo(dx*1.15,-4,dx,4);ctx.stroke();});
+    ctx.restore();
     ctx.restore();
   }
 

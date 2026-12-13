@@ -377,24 +377,78 @@ function draw(){
   for(const b of eBullets){ctx.fillStyle=b.col;ctx.shadowColor=b.col;ctx.shadowBlur=12;
     ctx.beginPath();ctx.arc(X(b.x),Y(b.y),5.5,0,6.283);ctx.fill();ctx.shadowBlur=0;}
 
-  // pemain
-  if(state!=='over'){const px=X(player.x),py=Y(player.y);
-    ctx.save();ctx.translate(px,py);
+  // pemain: ksatria berarmor (jubah, helm bervizor, perisai) + senjata
+  if(state!=='over'){const px=X(player.x),py=Y(player.y),bob=Math.sin(time*8)*1.6;
+    const fx=Math.cos(player.face),fy=Math.sin(player.face);
+    ctx.save();ctx.translate(px,py+bob*.3);
     if(player.shield>0){ctx.strokeStyle='rgba(61,255,216,.8)';ctx.lineWidth=2.5;ctx.shadowColor='#3dffd8';ctx.shadowBlur=14;
-      ctx.beginPath();ctx.arc(0,0,player.r+11+Math.sin(time*6)*2,0,6.283);ctx.stroke();ctx.shadowBlur=0;}
-    ctx.fillStyle='rgba(249,240,2,.15)';ctx.beginPath();ctx.arc(0,2,29+Math.sin(time*4)*3,0,6.283);ctx.fill();
+      ctx.beginPath();ctx.arc(0,0,player.r+13+Math.sin(time*6)*2,0,6.283);ctx.stroke();ctx.shadowBlur=0;}
+    ctx.fillStyle='rgba(249,240,2,.14)';ctx.beginPath();ctx.arc(0,3,30+Math.sin(time*4)*3,0,6.283);ctx.fill();
     if(player.hurtT>0&&player.dashT<=0&&Math.floor(time*18)%2===0)ctx.globalAlpha=.45;
-    // senjata mengarah bidikan
-    ctx.save();ctx.rotate(player.face);ctx.fillStyle='#22223c';ctx.fillRect(10,-4.5,24,9);
-    ctx.fillStyle=WEAPONS[player.weapon].col;ctx.shadowColor=WEAPONS[player.weapon].col;ctx.shadowBlur=9;ctx.fillRect(28,-2.6,9,5.2);ctx.restore();
-    // badan
-    ctx.fillStyle='#f9f002';ctx.shadowColor='#f9f002';ctx.shadowBlur=17;
-    ctx.beginPath();ctx.arc(0,0,player.r,0,6.283);ctx.fill();ctx.shadowBlur=0;
-    ctx.fillStyle='#1a1a30';ctx.beginPath();ctx.arc(0,-3,player.r*.86,Math.PI,0);ctx.fill();
-    ctx.fillStyle='#ff2a6d';ctx.beginPath();ctx.ellipse(0,-player.r-3,5,10,Math.cos(player.face)*.3,0,6.283);ctx.fill();
-    const lx=Math.cos(player.face)*4.5,ly=Math.sin(player.face)*3;
-    ctx.fillStyle='#111';ctx.beginPath();ctx.arc(lx-5,ly-1,2.7,0,6.283);ctx.arc(lx+5,ly-1,2.7,0,6.283);ctx.fill();
-    ctx.strokeStyle='#111';ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(lx,ly+4.5,5,.1*Math.PI,.9*Math.PI);ctx.stroke();
+    // jubah berkibar berlawanan arah bidik
+    const wave=Math.sin(time*9)*3;
+    let gr=ctx.createLinearGradient(0,-12,0,20);
+    gr.addColorStop(0,'#ff2a6d');gr.addColorStop(1,'#8f1140');
+    ctx.fillStyle=gr;ctx.beginPath();
+    ctx.moveTo(-fx*7-fy*5,-11);
+    ctx.quadraticCurveTo(-fx*25-fy*8,-4+wave-fy*6,-fx*22,13+wave);
+    ctx.quadraticCurveTo(-fx*13,9,-fx*10,16);
+    ctx.quadraticCurveTo(-fx*4,8,-fx*3+fy*5,-8);ctx.closePath();ctx.fill();
+    // sepatu bot
+    ctx.fillStyle='#23233d';
+    ctx.beginPath();ctx.ellipse(-6,15.5+Math.max(0,bob),5.8,3.5,0,0,6.283);ctx.fill();
+    ctx.beginPath();ctx.ellipse(6,15.5+Math.max(0,-bob),5.8,3.5,0,0,6.283);ctx.fill();
+    // senjata mengarah bidikan (di belakang badan sebagian)
+    ctx.save();ctx.rotate(player.face);
+    gr=ctx.createLinearGradient(0,-5,0,5);
+    gr.addColorStop(0,'#4c5a75');gr.addColorStop(.5,'#22223c');gr.addColorStop(1,'#14142a');
+    ctx.fillStyle=gr;ctx.fillRect(9,-4.6,25,9.2);
+    ctx.fillStyle='#39404f';ctx.fillRect(15,3,7,7); // magasin
+    ctx.fillStyle=WEAPONS[player.weapon].col;ctx.shadowColor=WEAPONS[player.weapon].col;ctx.shadowBlur=10;
+    ctx.fillRect(29,-2.7,9,5.4);ctx.restore();ctx.shadowBlur=0;
+    // badan armor gradien + breastplate + sabuk
+    gr=ctx.createRadialGradient(-5,-7,3,0,2,20);
+    gr.addColorStop(0,'#fffbe0');gr.addColorStop(.45,'#f9f002');gr.addColorStop(1,'#c9b800');
+    ctx.fillStyle=gr;ctx.shadowColor='#f9f002';ctx.shadowBlur=15;
+    ctx.beginPath();ctx.ellipse(0,2,15,16,0,0,6.283);ctx.fill();ctx.shadowBlur=0;
+    ctx.strokeStyle='rgba(120,95,0,.55)';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.arc(0,1,10,.15*Math.PI,.85*Math.PI);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(0,11);ctx.stroke();
+    ctx.fillStyle='#8f1140';ctx.fillRect(-12.6,8.6,25.2,4.5);
+    ctx.fillStyle='#ffd23d';ctx.fillRect(-3.3,9,6.6,3.7);
+    // perisai kecil di sisi kiri badan
+    ctx.save();ctx.translate(-fx*13+fy*9,4-fx*2);ctx.rotate(player.face+Math.PI/2);
+    gr=ctx.createLinearGradient(-6,0,6,0);
+    gr.addColorStop(0,'#8f1140');gr.addColorStop(.5,'#ff2a6d');gr.addColorStop(1,'#a8164c');
+    ctx.fillStyle=gr;ctx.strokeStyle='#ffd23d';ctx.lineWidth=1.7;
+    ctx.beginPath();ctx.moveTo(-6.8,-8);ctx.lineTo(6.8,-8);
+    ctx.quadraticCurveTo(6.8,3.6,0,10);ctx.quadraticCurveTo(-6.8,3.6,-6.8,-8);ctx.closePath();
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle='#f9f002';ctx.beginPath();ctx.arc(0,-.5,3,0,6.283);ctx.fill();
+    ctx.restore();
+    // pauldron bahu
+    [-12.5,12.5].forEach(dx=>{
+      gr=ctx.createRadialGradient(dx-2,-13,1,dx,-10,8);
+      gr.addColorStop(0,'#e8f4ff');gr.addColorStop(.55,'#93a7c4');gr.addColorStop(1,'#4c5a75');
+      ctx.fillStyle=gr;ctx.beginPath();ctx.arc(dx,-9,6.8,0,6.283);ctx.fill();
+    });
+    // helm baja + vizor + mata menyala + jambul
+    ctx.save();ctx.translate(fx*2.4,-12.5+fy*1.6);
+    for(let i=-1;i<=1;i++){ctx.fillStyle=i===0?'#ff2a6d':'#d81e5c';
+      ctx.beginPath();ctx.ellipse(-fx*3+i*4.4,-12.5,3.3,9.2,fx*.4+i*.42,0,6.283);ctx.fill();}
+    gr=ctx.createRadialGradient(-4,-6,2,0,0,14);
+    gr.addColorStop(0,'#f4faff');gr.addColorStop(.5,'#aebfd8');gr.addColorStop(1,'#5a6a86');
+    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,12.2,Math.PI*.95,Math.PI*2.05);ctx.fill();
+    ctx.fillRect(-12.2,-1.5,24.4,6.8);
+    ctx.fillStyle='#ffd23d';ctx.fillRect(-12.2,4.2,24.4,2.3);
+    ctx.fillStyle='#10101e';ctx.beginPath();
+    ctx.ellipse(fx*2.4,1.5,8.3,3.3,0,0,6.283);ctx.fill();
+    ctx.fillStyle='#3dffd8';ctx.shadowColor='#3dffd8';ctx.shadowBlur=7;
+    ctx.beginPath();ctx.arc(fx*2.4-3.5,1.5,1.85,0,6.283);ctx.arc(fx*2.4+3.5,1.5,1.85,0,6.283);ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.strokeStyle='rgba(40,50,75,.7)';ctx.lineWidth=1.4;
+    [-5.8,0,5.8].forEach(dx=>{ctx.beginPath();ctx.moveTo(dx,-10.6);ctx.quadraticCurveTo(dx*1.15,-4,dx,3.8);ctx.stroke();});
+    ctx.restore();
     ctx.restore();}
 
   for(const p of parts){ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(X(p.x),Y(p.y),p.r,0,6.283);ctx.fill();}
