@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SIPHEIDI TYCOON — Dari Konter Pulsa Jadi Sultan</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; min-height:100%; background:#0b0b16; font-family:"Chakra Petch","Segoe UI",system-ui,sans-serif; color:#f5f5e8; user-select:none; }
+  body { background:radial-gradient(1200px 500px at 50% -120px, #2a1a4d 0%, #0b0b16 60%); padding-bottom:28px; }
+  #wrap { max-width:560px; margin:0 auto; padding:14px 14px 0; }
+  #title { text-align:center; font-size:clamp(21px,6.2vw,34px); font-weight:800; letter-spacing:.05em; color:#f9f002; text-shadow:0 0 20px rgba(249,240,2,.5),3px 3px 0 #ff2a6d; padding:0 86px; }
+  #subtitle { text-align:center; opacity:.85; font-size:13px; letter-spacing:.14em; margin:2px 0 12px; }
+  #moneycard { background:linear-gradient(160deg,#171733,#0e0e20); border:2px solid rgba(249,240,2,.55); border-radius:18px; padding:14px; text-align:center; box-shadow:0 0 26px rgba(249,240,2,.14); }
+  #money { font-size:clamp(28px,8.5vw,42px); font-weight:800; color:#3dff8e; text-shadow:0 0 16px rgba(61,255,142,.45); line-height:1.1; }
+  #persecond { font-size:15px; font-weight:700; color:#f9f002; }
+  #rank { margin-top:6px; font-size:14px; letter-spacing:.1em; }
+  #rank b { color:#ff2a6d; }
+  #rankbarbg { height:9px; background:rgba(255,255,255,.12); border-radius:5px; overflow:hidden; margin-top:7px; }
+  #rankbar { height:100%; width:0%; background:linear-gradient(90deg,#ff2a6d,#f9f002); transition:width .3s; }
+  #nextrank { font-size:12px; opacity:.8; margin-top:4px; }
+  #tapzone { position:relative; display:flex; flex-direction:column; align-items:center; margin:18px 0 6px; }
+  #tapbtn { width:190px; height:190px; border-radius:50%; border:4px solid #f9f002; cursor:pointer; position:relative;
+    background:radial-gradient(circle at 35% 30%, #3a3a6e, #14142c 70%); color:#fff; font:inherit;
+    box-shadow:0 0 34px rgba(249,240,2,.35), inset 0 -14px 30px rgba(0,0,0,.55); transition:transform .06s; }
+  #tapbtn:active { transform:scale(.94); }
+  #tapbtn .shop { font-size:74px; line-height:1; display:block; filter:drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+  #tapbtn .lbl { display:block; font-weight:800; letter-spacing:.14em; color:#f9f002; font-size:16px; margin-top:4px; }
+  #tapbtn .per { display:block; font-size:13px; opacity:.9; }
+  .floatmoney { position:absolute; font-weight:800; color:#3dff8e; font-size:21px; pointer-events:none; text-shadow:0 0 10px rgba(61,255,142,.7); animation:rise 1s ease-out forwards; z-index:5; }
+  @keyframes rise { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-110px) scale(1.25)} }
+  #eventbar { min-height:24px; text-align:center; font-weight:700; color:#ffb03d; font-size:15px; margin:4px 0 2px; }
+  #airdrop { position:fixed; z-index:20; width:86px; height:86px; border-radius:50%; border:3px solid #f9f002; cursor:pointer;
+    background:radial-gradient(circle at 35% 30%, #ffe95e, #d9a400 75%); font-size:42px; display:none; align-items:center; justify-content:center;
+    box-shadow:0 0 34px rgba(249,240,2,.8); animation:bob 1s ease-in-out infinite alternate; }
+  @keyframes bob { from{transform:translateY(-8px) rotate(-6deg)} to{transform:translateY(8px) rotate(6deg)} }
+  .secttl { font-weight:800; letter-spacing:.16em; color:#ff2a6d; margin:18px 2px 9px; font-size:15px; }
+  #buytoggle { display:flex; gap:8px; margin-bottom:10px; }
+  #buytoggle button { flex:1; padding:9px; border-radius:11px; border:1.5px solid rgba(249,240,2,.5); background:#14142c; color:#f5f5e8; font:inherit; font-weight:800; cursor:pointer; }
+  #buytoggle button.on { background:#f9f002; color:#111; }
+  .biz { display:flex; align-items:center; gap:12px; background:linear-gradient(160deg,#15152e,#0d0d1d); border:1.5px solid rgba(255,255,255,.14); border-radius:15px; padding:11px 12px; margin-bottom:9px; }
+  .biz .ico { font-size:37px; width:52px; text-align:center; }
+  .biz .info { flex:1; min-width:0; }
+  .biz .name { font-weight:800; font-size:16px; }
+  .biz .name .cnt { color:#f9f002; }
+  .biz .rate { font-size:12.5px; opacity:.85; }
+  .biz button { min-width:104px; padding:11px 8px; border-radius:12px; border:none; font:inherit; font-weight:800; font-size:14px; cursor:pointer; background:#3dff8e; color:#062b16; box-shadow:0 4px 14px rgba(61,255,142,.3); }
+  .biz button:disabled { background:#2a2a44; color:#8a8aa5; box-shadow:none; cursor:default; }
+  .biz button:active:not(:disabled) { transform:scale(.95); }
+  .biz.locked { opacity:.55; }
+  #upgrades { display:flex; flex-wrap:wrap; gap:9px; }
+  .upg { flex:1 1 46%; background:linear-gradient(160deg,#241239,#120a24); border:1.5px solid rgba(177,75,255,.6); border-radius:14px; padding:11px; cursor:pointer; text-align:left; color:#f5f5e8; font:inherit; }
+  .upg:disabled { opacity:.45; cursor:default; }
+  .upg .t { font-weight:800; color:#d9a8ff; font-size:14.5px; }
+  .upg .d { font-size:12.5px; opacity:.88; margin:3px 0 6px; line-height:1.4; }
+  .upg .c { font-weight:800; color:#3dff8e; font-size:14px; }
+  #prestige { width:100%; margin-top:16px; padding:15px; border-radius:15px; border:2px solid #ffb03d; background:linear-gradient(160deg,#2e1c05,#171002); color:#ffd98a; font:inherit; font-weight:800; font-size:16px; cursor:pointer; }
+  #prestige:disabled { opacity:.45; cursor:default; }
+  #footer { text-align:center; font-size:12px; opacity:.6; margin-top:18px; line-height:1.6; }
+  #toast { position:fixed; left:50%; top:16px; transform:translateX(-50%) translateY(-90px); z-index:30; background:#171733; border:2px solid #f9f002; color:#fff; border-radius:15px; padding:13px 18px; font-weight:700; text-align:center; max-width:92vw; transition:transform .35s; box-shadow:0 10px 34px rgba(0,0,0,.6); }
+  #toast.show { transform:translateX(-50%) translateY(0); }
+  #mute { position:fixed; top:12px; right:12px; z-index:25; background:rgba(20,16,35,.8); color:#f9f002; border:1px solid rgba(249,240,2,.5); border-radius:10px; padding:7px 11px; font:inherit; font-weight:700; cursor:pointer; }
+</style>
+</head>
+<body>
+<button id="mute">SUARA: ON</button>
+<div id="toast"></div>
+<button id="airdrop" title="Airdrop!">🎁</button>
+<div id="wrap">
+  <div id="title">SIPHEIDI TYCOON</div>
+  <div id="subtitle">DARI KONTER PULSA JADI SULTAN 👑</div>
+
+  <div id="moneycard">
+    <div id="money">Rp0</div>
+    <div id="persecond">+Rp0 / detik</div>
+    <div id="rank">Pangkat: <b id="rankname">Anak Konter</b> <span id="stars"></span></div>
+    <div id="rankbarbg"><div id="rankbar"></div></div>
+    <div id="nextrank"></div>
+  </div>
+
+  <div id="tapzone">
+    <button id="tapbtn">
+      <span class="shop">🏪</span>
+      <span class="lbl">JUALAN!</span>
+      <span class="per" id="tapval">+Rp1 per tap</span>
+    </button>
+  </div>
+  <div id="eventbar"></div>
+
+  <div class="secttl">🏢 BISNISMU</div>
+  <div id="buytoggle">
+    <button data-n="1" class="on">BELI x1</button>
+    <button data-n="10">BELI x10</button>
+    <button data-n="100">BELI x100</button>
+  </div>
+  <div id="bizlist"></div>
+
+  <div class="secttl">⬆️ UPGRADE</div>
+  <div id="upgrades"></div>
+
+  <button id="prestige" disabled></button>
+  <div id="footer">Progress tersimpan otomatis di HP ini — bisnis tetap jalan walau game ditutup (50% selama offline).<br>Ketuk 🎁 airdrop kalau muncul, isinya nggak main-main.</div>
+</div>
+
+<script>
+"use strict";
+// ---------- format angka Indonesia ----------
+const UNITS=['',' rb',' jt',' M',' T',' Ku',' Ki',' Sx',' Sp'];
+function fmt(n){
+  if(n<1000)return 'Rp'+Math.floor(n).toLocaleString('id-ID');
+  let u=0;while(n>=1000&&u<UNITS.length-1){n/=1000;u++;}
+  return 'Rp'+(n>=100?n.toFixed(0):n>=10?n.toFixed(1):n.toFixed(2)).replace('.',',')+UNITS[u];
+}
+function fmtRate(n){return fmt(n).replace('Rp','Rp');}
+
+// ---------- audio ----------
+let AC=null,muted=false;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();}
+function beep(f,d,type,v,slide){if(!AC||muted)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);g.gain.setValueAtTime(v||.04,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d);}
+const sfx={tap:()=>beep(990+Math.random()*220,.06,'sine',.03,300),buy:()=>{beep(784,.09,'square',.04);setTimeout(()=>beep(1175,.12,'square',.04),70);},up:()=>{beep(660,.1,'square',.045);setTimeout(()=>beep(880,.1,'square',.045),80);setTimeout(()=>beep(1320,.16,'square',.045),160);},drop:()=>{beep(523,.12,'triangle',.06);setTimeout(()=>beep(784,.12,'triangle',.06),100);setTimeout(()=>beep(1047,.22,'triangle',.06),200);},rank:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18,'square',.05),i*110));}};
+document.getElementById('mute').addEventListener('click',e=>{muted=!muted;e.target.textContent='SUARA: '+(muted?'OFF':'ON');});
+
+// ---------- data ----------
+const BIZ=[
+ {ico:'📱',name:'Konter Pulsa SipHeidi Cell',base:15,rate:1},
+ {ico:'💧',name:'Agen Air Mineral HK',base:100,rate:5},
+ {ico:'☕',name:'Warung Kopi Begadang',base:1100,rate:25},
+ {ico:'🔧',name:'Bengkel Jujur',base:12000,rate:120},
+ {ico:'📲',name:'Toko HP & Aksesoris',base:130000,rate:600},
+ {ico:'🚗',name:'Rental Mobil SipHeidi Auto',base:1400000,rate:3000},
+ {ico:'⛏️',name:'Rig Mining PXIO',base:20000000,rate:15000},
+ {ico:'🤖',name:'Server Bot Trading',base:330000000,rate:80000},
+ {ico:'🏦',name:'Exchange Kripto',base:5100000000,rate:450000},
+ {ico:'🏙️',name:'Menara SipHeidi',base:75000000000,rate:2600000}
+];
+const RANKS=[
+ [0,'Anak Konter'],[1000,'Juragan Kecil'],[25000,'Bos Muda'],[250000,'Pengusaha Naik Daun'],
+ [2500000,'Crazy Rich Lokal'],[25000000,'Sultan Daerah'],[250000000,'Miliarder'],[2500000000,'Sultan Kripto'],
+ [25000000000,'Triliuner'],[250000000000,'👑 RAJA PULSA 👑']
+];
+const GROWTH=1.15;
+
+// upgrade: dibuat dinamis
+function buildUpgrades(){
+  const list=[];
+  list.push({id:'tap1',t:'🖐️ Jari Sakti',d:'Nilai tap x2',cost:500,cond:()=>S.lifetime>=400,apply:()=>S.tapMul*=2});
+  list.push({id:'tap2',t:'🖐️🖐️ Dua Jari Sakti',d:'Nilai tap x2 lagi',cost:20000,cond:()=>S.lifetime>=15000,apply:()=>S.tapMul*=2});
+  list.push({id:'tap3',t:'⚡ Tap Petir',d:'Nilai tap x3',cost:1500000,cond:()=>S.lifetime>=1000000,apply:()=>S.tapMul*=3});
+  list.push({id:'tap4',t:'🔥 Tap Sultan',d:'Tap dapat +5% pendapatan per detik',cost:80000000,cond:()=>S.lifetime>=50000000,apply:()=>S.tapPct+=.05});
+  BIZ.forEach((b,i)=>{
+    [10,25,50,100].forEach(n=>{
+      list.push({id:'biz'+i+'_'+n,t:b.ico+' '+b.name.split(' ').slice(0,2).join(' ')+' x2',
+        d:'Punya '+n+' '+b.name+' → produksinya x2',
+        cost:Math.round(b.base*Math.pow(GROWTH,n)*2.2),
+        cond:()=>S.biz[i]>=n,apply:()=>S.bizMul[i]*=2});
+    });
+  });
+  list.push({id:'glob1',t:'📣 Viral di Facebook',d:'SEMUA bisnis x2',cost:500000,cond:()=>S.lifetime>=300000,apply:()=>S.globalMul*=2});
+  list.push({id:'glob2',t:'🚀 Listing Token $SIPHEIDI',d:'SEMUA bisnis x2',cost:60000000,cond:()=>S.lifetime>=40000000,apply:()=>S.globalMul*=2});
+  list.push({id:'glob3',t:'🌕 All-in BTC (pas pump!)',d:'SEMUA bisnis x3',cost:4000000000,cond:()=>S.lifetime>=2500000000,apply:()=>S.globalMul*=3});
+  return list;
+}
+const UPGRADES=buildUpgrades();
+
+// ---------- state ----------
+let S;
+function freshState(){return{money:0,lifetime:0,runLifetime:0,tapMul:1,tapPct:0,globalMul:1,
+  biz:BIZ.map(()=>0),bizMul:BIZ.map(()=>1),upg:{},stars:0,rankIdx:0,lastSave:Date.now()};}
+function save(){S.lastSave=Date.now();try{localStorage.setItem('sipheidi-tycoon',JSON.stringify(S));}catch(e){}}
+function load(){
+  try{const raw=localStorage.getItem('sipheidi-tycoon');if(raw){S=Object.assign(freshState(),JSON.parse(raw));return true;}}catch(e){}
+  S=freshState();return false;
+}
+const hadSave=load();
+
+function incomePerSec(){
+  let sum=0;BIZ.forEach((b,i)=>sum+=S.biz[i]*b.rate*S.bizMul[i]);
+  return sum*S.globalMul*(1+S.stars*.1)*eventMul;
+}
+function tapValue(){return S.tapMul+incomePerSec()*S.tapPct;}
+function bizCost(i,n){
+  const c=S.biz[i];let total=0;
+  for(let k=0;k<n;k++)total+=BIZ[i].base*Math.pow(GROWTH,c+k);
+  return total;
+}
+function starsGain(){return Math.floor(Math.sqrt(S.runLifetime/1000000));}
+
+// ---------- event airdrop ----------
+let eventMul=1,eventUntil=0,airdropAt=Date.now()+R(25000,50000);
+function R(a,b){return a+Math.random()*(b-a);}
+const airdropEl=document.getElementById('airdrop');
+function maybeAirdrop(){
+  const now=Date.now();
+  if(now>=airdropAt&&airdropEl.style.display!=='flex'){
+    airdropEl.style.display='flex';
+    airdropEl.style.left=R(4,78)+'vw';airdropEl.style.top=R(14,64)+'vh';
+    setTimeout(()=>{if(airdropEl.style.display==='flex'){airdropEl.style.display='none';airdropAt=Date.now()+R(40000,85000);}},9000);
+  }
+}
+airdropEl.addEventListener('click',()=>{
+  audio();airdropEl.style.display='none';airdropAt=Date.now()+R(40000,85000);sfx.drop();
+  const roll=Math.random(),inc=incomePerSec();
+  if(roll<.45){const gain=Math.max(300,inc*900)+tapValue()*60;earn(gain);toast('🎁 AIRDROP FREE MINT! +'+fmt(gain));}
+  else if(roll<.8){eventMul=7;eventUntil=Date.now()+30000;toast('📈 BTC PUMP! Produksi x7 selama 30 detik!');}
+  else{const gain=Math.max(1000,inc*1800);earn(gain);toast('💎 NEMU DOMPET LAMA! +'+fmt(gain));}
+});
+function earn(n){S.money+=n;S.lifetime+=n;S.runLifetime+=n;checkRank();}
+function checkRank(){
+  let idx=0;RANKS.forEach((r,i)=>{if(S.lifetime>=r[0])idx=i;});
+  if(idx>S.rankIdx){S.rankIdx=idx;sfx.rank();toast('🏆 PANGKAT BARU: '+RANKS[idx][1]+'!');}
+}
+let toastTimer=null;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3400);}
+
+// ---------- UI ----------
+let buyN=1;
+document.querySelectorAll('#buytoggle button').forEach(b=>b.addEventListener('click',()=>{
+  buyN=parseInt(b.dataset.n);
+  document.querySelectorAll('#buytoggle button').forEach(x=>x.classList.toggle('on',x===b));
+  renderBiz();
+}));
+const bizEls=[];
+function buildBizUI(){
+  const list=document.getElementById('bizlist');list.innerHTML='';bizEls.length=0;
+  BIZ.forEach((b,i)=>{
+    const d=document.createElement('div');d.className='biz';
+    d.innerHTML='<div class="ico">'+b.ico+'</div><div class="info"><div class="name">'+b.name+' <span class="cnt"></span></div><div class="rate"></div></div>';
+    const btn=document.createElement('button');btn.onclick=()=>buyBiz(i);
+    d.appendChild(btn);list.appendChild(d);
+    bizEls.push({root:d,cnt:d.querySelector('.cnt'),rate:d.querySelector('.rate'),btn});
+  });
+}
+function renderBiz(){
+  BIZ.forEach((b,i)=>{
+    const el=bizEls[i],cost=bizCost(i,buyN),owned=S.biz[i];
+    const seen=owned>0||S.lifetime>=b.base*.35||i===0;
+    el.root.classList.toggle('locked',!seen);
+    el.cnt.textContent=owned>0?'× '+owned:'';
+    el.rate.textContent=!seen?'??? — kumpulin '+fmt(b.base*.35)+' buat buka':
+      'tiap satu: '+fmt(b.rate*S.bizMul[i]*S.globalMul*(1+S.stars*.1))+'/dtk'+(owned>0?' • total '+fmt(owned*b.rate*S.bizMul[i]*S.globalMul*(1+S.stars*.1))+'/dtk':'');
+    el.btn.innerHTML='BELI'+(buyN>1?' x'+buyN:'')+'<br>'+fmt(cost);
+    el.btn.disabled=!seen||S.money<cost;
+  });
+}
+function buyBiz(i){
+  const cost=bizCost(i,buyN);if(S.money<cost)return;
+  S.money-=cost;S.biz[i]+=buyN;audio();sfx.buy();renderBiz();renderUpg();save();
+}
+function renderUpg(){
+  const box=document.getElementById('upgrades');box.innerHTML='';
+  const avail=UPGRADES.filter(u=>!S.upg[u.id]&&u.cond());
+  if(!avail.length){box.innerHTML='<div style="opacity:.65;font-size:13.5px;padding:2px">Belum ada upgrade baru — kembangin bisnis dulu, nanti muncul sendiri.</div>';return;}
+  avail.slice(0,8).forEach(u=>{
+    const b=document.createElement('button');b.className='upg';b.disabled=S.money<u.cost;
+    b.innerHTML='<div class="t">'+u.t+'</div><div class="d">'+u.d+'</div><div class="c">'+fmt(u.cost)+'</div>';
+    b.onclick=()=>{if(S.money<u.cost)return;S.money-=u.cost;S.upg[u.id]=true;u.apply();audio();sfx.up();toast('⬆️ '+u.t+' aktif!');renderBiz();renderUpg();save();};
+    box.appendChild(b);
+  });
+}
+function renderPrestige(){
+  const btn=document.getElementById('prestige'),gain=starsGain();
+  btn.disabled=gain<1;
+  btn.innerHTML=gain<1?'⭐ PRESTIGE — kumpulin '+fmt(1000000)+' dalam satu run buat reset jadi Sultan':
+    '⭐ PRESTIGE: reset semua, dapat +'+gain+' Bintang Sultan (produksi permanen +'+(gain*10)+'%)';
+}
+document.getElementById('prestige').addEventListener('click',()=>{
+  const gain=starsGain();if(gain<1)return;
+  const stars=S.stars+gain,lifetime=S.lifetime,rankIdx=S.rankIdx;
+  S=freshState();S.stars=stars;S.lifetime=lifetime;S.rankIdx=rankIdx;
+  audio();sfx.rank();toast('⭐ PRESTIGE! Sekarang '+stars+' Bintang Sultan (+'+(stars*10)+'% produksi selamanya)');
+  buildBizUI();renderBiz();renderUpg();renderPrestige();save();
+});
+
+// ---------- tap ----------
+const tapbtn=document.getElementById('tapbtn'),tapzone=document.getElementById('tapzone');
+function doTap(clientX,clientY){
+  audio();const v=tapValue();earn(v);sfx.tap();
+  const f=document.createElement('div');f.className='floatmoney';f.textContent='+'+fmt(v);
+  const rect=tapzone.getBoundingClientRect();
+  f.style.left=((clientX||rect.left+rect.width/2)-rect.left+R(-46,46))+'px';
+  f.style.top=((clientY||rect.top+80)-rect.top-16)+'px';
+  tapzone.appendChild(f);setTimeout(()=>f.remove(),1000);
+}
+tapbtn.addEventListener('pointerdown',e=>{e.preventDefault();doTap(e.clientX,e.clientY);});
+
+// ---------- loop ----------
+let lastTick=Date.now(),uiT=0;
+function tick(){
+  const now=Date.now(),dt=Math.min(2,(now-lastTick)/1000);lastTick=now;
+  if(eventMul>1&&now>eventUntil){eventMul=1;toast('📉 Pump selesai, produksi normal lagi.');}
+  const inc=incomePerSec();
+  if(inc>0)earn(inc*dt);
+  maybeAirdrop();
+  uiT+=dt;
+  document.getElementById('money').textContent=fmt(S.money);
+  document.getElementById('persecond').textContent='+'+fmt(inc)+' / detik'+(eventMul>1?'  🔥x7':'');
+  document.getElementById('tapval').textContent='+'+fmt(tapValue())+' per tap';
+  document.getElementById('rankname').textContent=RANKS[S.rankIdx][1];
+  document.getElementById('stars').textContent=S.stars>0?'⭐×'+S.stars:'';
+  const next=RANKS[S.rankIdx+1];
+  if(next){const prev=RANKS[S.rankIdx][0];
+    document.getElementById('rankbar').style.width=Math.min(100,(S.lifetime-prev)/(next[0]-prev)*100)+'%';
+    document.getElementById('nextrank').textContent='Menuju '+next[1]+': '+fmt(S.lifetime)+' / '+fmt(next[0]);}
+  else{document.getElementById('rankbar').style.width='100%';document.getElementById('nextrank').textContent='Pangkat tertinggi. Kamu legend, bre. 👑';}
+  document.getElementById('eventbar').textContent=eventMul>1?'🔥 BTC PUMP x7 — sisa '+Math.ceil((eventUntil-now)/1000)+' detik':'';
+  if(uiT>.25){uiT=0;renderBiz();renderUpg();renderPrestige();}
+}
+setInterval(tick,100);
+setInterval(save,5000);
+window.addEventListener('beforeunload',save);
+
+// ---------- mulai ----------
+buildBizUI();renderBiz();renderUpg();renderPrestige();tick();
+if(hadSave){
+  const away=(Date.now()-S.lastSave)/1000;
+  if(away>120){const gain=incomePerSec()/ (eventMul||1) * Math.min(away,8*3600)*.5;
+    if(gain>10){earn(gain);setTimeout(()=>toast('👋 Selamat datang kembali! Bisnis jalan terus: +'+fmt(gain)),600);}}
+}
+</script>
+</body>
+</html>
